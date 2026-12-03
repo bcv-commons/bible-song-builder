@@ -13,13 +13,18 @@ by cast-rules.toml, from the source data only:
    named is named with a word in ``female_words`` ("two daughters-in-law").
 2. divine: at least ``divine.min_share`` of the speaker's quotes (and ``divine.min_quotes``)
    carry passage-facts' ``divine`` flag.
-3. the speaking verb: the verb that introduces the speaker's quotes (passage-facts ``frame``)
+3. the head word's number: the word naming the speaker (``speaker_number`` / ``speaker_gender`` of
+   the clause lines, MACULA's grammar) is plural or dual in at least ``head_number.min_share`` of
+   the speaker's quoted rows: group; female_group if the head word is in ``female_words`` or the
+   speaking verb is feminine plural (as in rule 4). Not when the head
+   lemma is in ``head_number.not_group`` (אֱלֹהִים, a plural that names one God; "the eyes of").
+4. the speaking verb: the verb that introduces the speaker's quotes (passage-facts ``frame``)
    is plural (group; female_group if feminine), feminine (female) or masculine (male), in at
    least ``verb.min_share`` of them. Gender is read only in ``verb.gender_from`` languages
    (Hebrew, Aramaic); Greek gives number only.
-4. female: the head word naming the speaker (the first lemma of ``speaker``, or of
+5. female: the head word naming the speaker (the first lemma of ``speaker``, or of
    ``speaker_name``) is in ``female_words``. Only the head counts: "the girl's father" is a man.
-5. ``default``.
+6. ``default``.
 
 A quote with no speaker at all gets ``unknown``.
 """
@@ -40,6 +45,7 @@ class SpeakerInfo:
     quotes: int = 0
     divine: int = 0
     verb: Counter = field(default_factory=Counter)        # the speaking verb's (gender, number)
+    head: Counter = field(default_factory=Counter)        # per quoted row: (gender, number) of the head word
 
     def add(self, other: "SpeakerInfo") -> None:
         self.lemmas.update(other.lemmas)
@@ -48,6 +54,7 @@ class SpeakerInfo:
         self.quotes += other.quotes
         self.divine += other.divine
         self.verb.update(other.verb)
+        self.head.update(other.head)
 
 
 def speaker_id(row: dict) -> str | None:
@@ -66,6 +73,10 @@ def gather(rows: list[dict], facts: list[dict]) -> dict[str, SpeakerInfo]:
         if r.get("speaker_name"):
             info.names[r["speaker_name"]] += 1
         info.members |= bool(r.get("speaker_members"))
+        # the head word naming them, else their name's (Hebrew proper names have no number)
+        num = r.get("speaker_number") or r.get("speaker_name_number")
+        gen = r.get("speaker_gender") if r.get("speaker_number") else r.get("speaker_name_gender")
+        info.head[(gen, num) if num else (None, None)] += 1
     quote_speaker: dict[str, str] = {}
     for f in facts:
         if f.get("kind") != "quote":
@@ -114,6 +125,15 @@ def rule_voice(info: SpeakerInfo, rules: dict | None = None) -> tuple[str, str]:
     dv = rules.get("divine", {})
     if info.quotes >= dv.get("min_quotes", 3) and info.divine >= dv.get("min_share", 0.8) * info.quotes:
         return "divine", "divine"
+    hn = rules.get("head_number", {})
+    if hn.get("use", True) and info.head and not heads & set(hn.get("not_group", [])):
+        n = sum(info.head.values())
+        if sum(c for (g, num), c in info.head.items() if num in ("p", "d")) >= hn.get("min_share", 0.6) * n:
+            # grammatical gender is not sex (φωναί "voices" is feminine): women by female_words, or by
+            # the speaking verb (Hebrew) being feminine plural in most quotes ("you cows of Bashan")
+            nv = sum(info.verb.values())
+            fem_verb = nv and info.verb.get(("f", "p"), 0) >= rules.get("verb", {}).get("min_share", 0.6) * nv
+            return ("female_group" if heads & female or fem_verb else "group"), "head_number"
     vb = rules.get("verb", {})
     if vb.get("use", True) and info.verb:
         n = sum(info.verb.values())

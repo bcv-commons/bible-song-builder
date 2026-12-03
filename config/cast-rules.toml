@@ -10,11 +10,14 @@
 #   1. group        several people are named, or the word naming the speaker is in group_words
 #                   (female_group if every person named is a woman)
 #   2. divine       most of the speaker's quotes are marked divine in passage-facts (see [divine])
-#   3. verb         the verb that introduces the speaker ("she said", "they said") is feminine,
+#   3. head number  the word naming the speaker is plural (or dual) in most of their quotes
+#                   (see [head_number]): group; female_group if it is in female_words or the
+#                   verb is feminine plural (rule 4)
+#   4. verb         the verb that introduces the speaker ("she said", "they said") is feminine,
 #                   masculine or plural in most of their quotes (see [verb]); Hebrew verbs show
 #                   gender and number, Greek verbs number only
-#   4. female       the word naming the speaker is in female_words
-#   5. otherwise    the voice given by `default`
+#   5. female       the word naming the speaker is in female_words
+#   6. otherwise    the voice given by `default`
 #
 # The word lists are Hebrew and Greek dictionary forms (lemmas), exactly as they appear in the
 # data, so they work for every edition and language. Copy them from cast.csv's "source" column.
@@ -41,14 +44,23 @@ female_words = [
   "Σάπφιρα", "צִיּוֹן", "יְרוּשָׁלִַ͏ם",
 ]
 
-# Words that name a crowd or a group (people, all, everyone, two, ...).
+# Words that name a crowd or a group (people, all, everyone, two, crowd, the populace, ...).
+# Collectives are singular nouns, so the head-number rule below does not catch them.
 group_words = [
-  "עַם", "כֹּל", "πᾶς", "ἅπας", "שְׁנַיִם",
+  "עַם", "כֹּל", "πᾶς", "ἅπας", "שְׁנַיִם", "ὄχλος", "δῆμος",
 ]
 
 [divine]
 min_quotes = 3   # the speaker needs at least this many quotes
 min_share = 0.8    # and at least this share of them marked divine
+
+[head_number]
+use = true          # false = skip this rule
+min_share = 0.6     # the head word must be plural or dual in at least this share of the speaker's quoted lines
+# Plural words that name one speaker: אֱלֹהִים and אֲדֹנָי (a plural that names one God), and body
+# parts that stand for the person ("the eyes of the LORD", "before Zerubbabel"), and כְּלִי: in
+# נֹשֵׂא כֵלָיו "his armour-bearer" (1SA 14:7) the head word is the weapons, as the participle has no number.
+not_group = ["אֱלֹהִים", "אֲדֹנָי", "פָּנֶה", "עַיִן", "יַרְכָה", "כְּלִי"]
 
 [verb]
 use = true          # false = skip this rule

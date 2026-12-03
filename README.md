@@ -256,10 +256,14 @@ female. A row here always wins over the rules, and `make cast` reports when the 
 
 The rules in `cast-rules.toml` read Hebrew/Greek words, not English:
 
-- **group:** several people named (`speaker_members`, or several lemmas), or a word like עַם / πᾶς naming
-  the speaker;
+- **group:** several people named (`speaker_members`, or several lemmas), or a word like עַם / πᾶς / ὄχλος
+  naming the speaker (a collective is a singular noun);
 - **divine:** at least 80% of the speaker's quotes carry passage-facts' `divine` flag (the LORD, God, Jesus,
   the Spirit);
+- **the head word's number:** the word naming the speaker is plural in MACULA's grammar (the clause lines'
+  `speaker_number`): the Ziphites, the officers, the living creatures. Not אֱלֹהִים or אֲדֹנָי, plurals that name
+  one God. Grammatical gender is not sex ("voices" is feminine), so a plural is a group of women only when its word
+  is a word for a woman or its Hebrew verb is feminine plural ("you cows of Bashan");
 - **the speaking verb:** the verb that introduces the speaker. A plural verb means a group, וַתֹּאמֶר "she
   said" a woman (Acsah, Balaam's donkey). Gender is read from the Hebrew and Aramaic only, because a Greek
   participle agrees with its noun ("a voice saying" is feminine like φωνή);
@@ -268,7 +272,8 @@ The rules in `cast-rules.toml` read Hebrew/Greek words, not English:
 - **male:** otherwise.
 
 The build also reads the edition's names for plural speakers ("the Levites", "the women"), using
-`languages.toml`. It then stores the result by speaker, so another edition inherits it.
+`languages.toml`; since the head-word rule this decides 24 speakers, mostly collectives and peoples ("the men of
+Israel", "the Moabites"). It then stores the result by speaker, so another edition inherits it.
 
 ## Output
 

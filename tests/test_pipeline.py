@@ -152,6 +152,26 @@ class TestCast(unittest.TestCase):
         # a Greek participle agrees with its noun, not a person: "a voice saying" stays male (default)
         self.assertNotEqual(table["n0364"]["voice"], "female")
 
+    def test_head_number(self):
+        """A plural head word is a group (clause lines speaker_number); not אֱלֹהִים; women only by word or verb."""
+        rules = config.cast_rules()
+        def info(lemma, gender, number, verb=None):
+            i = cast.SpeakerInfo()
+            i.lemmas[lemma] += 1
+            i.head[(gender, number)] += 4
+            if verb:
+                i.verb[verb] += 4
+            return i
+        self.assertEqual(cast.rule_voice(info("זִיפִי", "m", "p"), rules), ("group", "head_number"))
+        self.assertEqual(cast.rule_voice(info("ζῷον", "n", "p"), rules)[0], "group")
+        self.assertEqual(cast.rule_voice(info("φωνή", "f", "p"), rules)[0], "group")          # voices: not women
+        self.assertEqual(cast.rule_voice(info("פָּרָה בָּשָׁן", "f", "p", ("f", "p")), rules)[0], "female_group")
+        self.assertNotEqual(cast.rule_voice(info("אֱלֹהִים", "m", "p"), rules)[1], "head_number")
+        table = config.cast_table()
+        self.assertEqual(table["c0278"]["voice"], "group")           # the Ziphites, 1SA 23
+        self.assertEqual(table["c0745"]["voice"], "female_group")    # you cows of Bashan, AMO 4:1
+        self.assertNotEqual(table["c0252"]["voice"], "group")        # his armour-bearer, 1SA 14:7
+
     def test_nested_quote_sung_by_outer_speaker(self):
         _, _, res = build("GEN", 3)
         lyr = res["lyrics"].split("\n")
@@ -222,6 +242,24 @@ class TestMoods(unittest.TestCase):
         vmap = align.verse_map("BSB")
         return moods.book_moods(book, structure.passage_facts(book), structure.clause_lines(book, set(range(200))),
                                 lambda cv: align.spine_to_edition(vmap, book, cv), config.layout("BSB"))
+
+    def test_mood_list_is_what_the_readers_saw(self):
+        """config/mood-list.toml still has the moods passage-mood-spans-model was read with (moods_he.toml,
+        moods_sha). A revised mood list fails here until the spans are read again with it."""
+        import hashlib
+        import json
+        import tomllib
+        from bible_song_builder import fetch, moods
+        path = fetch.hf("passage-mood-spans-model", "moods_he.toml")
+        theirs = tomllib.loads(path.read_text(encoding="utf-8"))["moods"]
+        ours = moods.mood_list()["moods"]
+        self.assertEqual(sorted(ours), sorted(theirs))
+        for mid, m in ours.items():
+            for f in ("hebrew", "strong", "family"):
+                self.assertEqual(m.get(f), theirs[mid].get(f), f"{mid} {f}")
+        spans = fetch.hf("passage-mood-spans-model", "data/spans.jsonl").read_text(encoding="utf-8").splitlines()
+        shas = {json.loads(s)["moods_sha"] for s in spans if s.strip()}
+        self.assertEqual(shas, {hashlib.sha256(path.read_bytes()).hexdigest()[:12]})
 
     def test_span_section_moods(self):
         """moods.span_section_moods: a line takes the shortest span over it (per pass); a mood

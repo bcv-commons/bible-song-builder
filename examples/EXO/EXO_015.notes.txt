@@ -18,6 +18,6 @@ Voices: [Choir] Moses and the Israelites, the people; [Female Vocal] Miriam; [De
 [Verse 12] 15:27  · [Mood: peaceful] shalom שָׁלוֹם (md.batach) “peace”, from passage-mood-spans-model EXO 15:27 (pass a, b) “ויחנו שם על המים” (model-read)
 Shortened or paraphrased: nothing; every line is the edition's text, verbatim.
 Text: BSB, Public Domain (berean.bible, 2023-04-30).
-Structure: bcv-commons/hebrew-clause-lines v0.2, passage-facts v0.3.3, clause-connectives v0.1 and clause-columns v1.2, CC BY-SA 4.0 (bcv-commons; MACULA, Clear Bible / Biblica, CC BY 4.0; MAM, unfoldingWord ULT, UBS dictionaries, CC BY-SA 4.0).
+Structure: bcv-commons/hebrew-clause-lines v0.3, passage-facts v0.3.4, clause-connectives v0.1 and clause-columns v1.2, CC BY-SA 4.0 (bcv-commons; MACULA, Clear Bible / Biblica, CC BY 4.0; MAM, unfoldingWord ULT, UBS dictionaries, CC BY-SA 4.0).
 Alignment: bcv-commons/full-alignments-manual v1.1, layer eng_BSB+manual+bsb-tables (BSB translation tables, CC0).
 Mood: moods read by two models: bcv-commons/passage-mood-spans-model v0.1, CC BY-SA 4.0 (model output, claude-opus-5-5 and claude-sonnet-5-5, two passes, no human check)

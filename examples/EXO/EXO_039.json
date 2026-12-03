@@ -31,14 +31,14 @@
  "pins": {
   "hebrew-clause-lines": {
    "repo": "bcv-commons/hebrew-clause-lines",
-   "tag": "v0.2",
-   "revision": "83a96640ea45aa410c7cfbca62d2fc84b76f19be",
+   "tag": "v0.3",
+   "revision": "2af210ca14b5d56a31e70b0a98aefefb3478d906",
    "licence": "CC BY-SA 4.0"
   },
   "greek-nt-clause-lines": {
    "repo": "bcv-commons/greek-nt-clause-lines",
-   "tag": "v0.2",
-   "revision": "6c76d7b2b95782ad8e250f53a4fcf5b54fe8385b",
+   "tag": "v0.3",
+   "revision": "a21f1bb9017d2e07aa48d15d0f6334947cad81b0",
    "licence": "CC BY-SA 4.0"
   },
   "clause-connectives": {
@@ -55,8 +55,8 @@
   },
   "passage-facts": {
    "repo": "bcv-commons/passage-facts",
-   "tag": "v0.3.3",
-   "revision": "7e147a06b0cccf0b6e544912834a8da8f6d8ffbc",
+   "tag": "v0.3.4",
+   "revision": "2f1f97cef889b61dd59364689656d98be3369ceb",
    "licence": "CC BY-SA 4.0"
   },
   "full-alignments-manual": {
@@ -103,7 +103,7 @@
    "licence": "CC BY-SA 4.0 (model output, claude-opus-5-5, no human check)"
   }
  },
- "bible-song-builder": "0.4.4",
+ "bible-song-builder": "0.4.5",
  "sections": [
   {
    "label": "Verse 1",
