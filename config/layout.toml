@@ -155,8 +155,21 @@ selah_tag = ""
 # Warn in the notes file when the lyrics are longer than this many characters.
 max_chars = 5000
 
-# scripts/cut_points.py: cut long chapters into parts under this many characters.
+# A chapter whose lyrics are longer than this many characters is cut into parts under it, one
+# song each (the chapter data's "parts", bible_song_builder/parts.py; a stanza starts at each cut).
+# Below Suno's 5,000, as a song filling the lyrics box is often rushed or cut off.
 cut_limit = 4000
+
+# Where a part may start, in tiers: a cut of a later tier is made only where the cuts of the earlier
+# ones cannot keep every part under cut_limit; then the fewest parts, then the most even.
+#   "heading", "stanza", "paragraph"  the plan's break candidates (a hand-laid-out edition's section
+#                                     heading, blank line, paragraph start; [break_candidates])
+#   "source_paragraph"                after a paragraph end of the Hebrew text (Leningrad Codex, MAM)
+cut_tiers = [["heading"], ["stanza", "paragraph"], ["source_paragraph"]]
+
+# Whether any verse start may begin a part, as the last tier (else a chapter with no candidate
+# where it needs one keeps a part over cut_limit).
+cut_any_verse = true
 
 
 [break_candidates]
@@ -172,3 +185,9 @@ editions = ["BSB"]
 # Which of the edition's marks count: "heading" (a section heading), "stanza" (a blank line, the
 # stanza gap of its poetry) and "paragraph" (a prose paragraph start).
 kinds = ["heading", "stanza", "paragraph"]
+
+# Stanza and paragraph candidates are kept only between two headings (or a chapter's start or end)
+# whose text in that edition is longer than this many characters: where headings alone might not
+# keep a part under [length] cut_limit in some edition. Headings are always kept. Set it to well
+# below cut_limit (a translation can be 1.5 times as long as the BSB); 0 keeps every candidate.
+secondary_from = 2500

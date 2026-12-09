@@ -17,7 +17,7 @@ readers may ignore; MAJOR grows when a field is removed or changes meaning.
 |---|---|
 | 1.0 | First version (phase 2) |
 | 1.1 | `readings` (book) and `mood_spans` (chapter): passage-mood-spans-model (bible-song-builder 0.4.0) |
-| 1.2 | `breaks` (chapter) and `editions` (book): break candidates from hand-laid-out editions (bible-song-builder 0.4.6) |
+| 1.2 | `breaks` (chapter) and `editions` (book): break candidates from hand-laid-out editions (bible-song-builder 0.4.6; thinned in 0.4.7) |
 
 ## Keys and numbering
 
@@ -161,10 +161,15 @@ the candidate holds for every edition; the edition's headings' text is not kept.
 | `kinds` | which marks stand there, in the order of `[break_candidates] kinds`: `heading`, `stanza`, `paragraph` |
 
 Sorted by `at`. Candidates at a chapter's first verse are kept (a heading opens most chapters): a client cutting
-inside a chapter skips them. A verse the verse map does not reach (a psalm title) is left out. Plans also hold
-source signals a client can use where an edition gives no candidate: the rows' `para_end` / `para_end_mam`, the
-`signals` (`link: "episode"`) and the `mood_spans`. On the BSB, with a 4,000-character part, every chapter can be
-cut below the limit at headings, stanza gaps, paragraphs and the source's paragraph ends (0.4.6).
+inside a chapter skips them. A verse the verse map does not reach (a psalm title) is left out. Headings are always
+kept; a stanza gap or paragraph only in a stretch between headings whose text in that edition is longer than
+`[break_candidates] secondary_from` (2,500 characters), where headings alone may not do (0.4.7).
+
+Half 2 uses them to cut a chapter longer than `layout.toml [length] cut_limit` into parts (`bible_song_builder/parts.py`,
+`js/src/parts.js`): by tiers (`cut_tiers`: headings; stanza gaps and paragraphs; then the rows' `para_end`, a
+paragraph end of the Hebrew text; then any verse), a later tier only where the earlier ones cannot keep the parts
+under the limit. Plans also hold other source signals a client can use: `signals` (`link: "episode"`) and the
+`mood_spans`.
 
 ## What is in the plan and what is not
 

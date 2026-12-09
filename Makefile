@@ -11,7 +11,7 @@ help:
 	@echo "make client        build dist/config.json, the config the JS library reads"
 	@echo "make test-js       the JS library gives examples/ byte for byte (needs plans and client)"
 	@echo "make cast          rebuild the generated cast table (cache/cast/cast.csv, output/cast.csv)"
-	@echo "make cuts          where chapters over 4000 characters can be cut (output/cut-points.txt)"
+	@echo "make cuts          the parts every chapter over cut_limit is cut into (output/cut-points.txt)"
 	@echo "$(PY) -m bible_song_builder BOOK CHAPTER...   build any chapter(s) into output/; 'all' for a whole book"
 
 setup:

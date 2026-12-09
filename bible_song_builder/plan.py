@@ -109,7 +109,8 @@ def break_candidates(book: str, rows: list[dict]) -> tuple[dict[int, list[dict]]
     """({spine chapter: its break candidates}, {edition: credit}): where the editions of
     layout.toml [break_candidates] have a heading, a stanza gap or a paragraph, at the spine verse
     their verse map gives for the edition verse, keyed by that verse's first source word. A verse
-    the map does not reach (a psalm title) or that has no clause row is left out."""
+    the map does not reach (a psalm title) or that has no clause row is left out. A stanza gap or
+    paragraph is kept only in a stretch between headings longer than ``secondary_from``."""
     from . import align, edition
     cfg = config.toml("layout.toml").get("break_candidates", {})
     kinds = [k for k in cfg.get("kinds", []) if k in BREAK_KINDS]
@@ -133,6 +134,19 @@ def break_candidates(book: str, rows: list[dict]) -> tuple[dict[int, list[dict]]
         for kind in kinds:
             for cv in getattr(bt, BREAK_KINDS[kind]):
                 found.setdefault(cv, []).append(kind)
+        # a candidate with no heading only in a long stretch between headings (secondary_from)
+        long_from = cfg.get("secondary_from", 0)
+        stretch: dict[tuple[int, int], int] = {}          # verse -> its stretch's id
+        lengths: dict[int, int] = {}
+        sid, prev_ch = -1, None
+        for cv, v in sorted(bt.verses.items()):
+            if cv[0] != prev_ch or "heading" in found.get(cv, []):
+                sid += 1
+                prev_ch = cv[0]
+            stretch[cv] = sid
+            lengths[sid] = lengths.get(sid, 0) + len(v.text) + 1
+        found = {cv: ks for cv, ks in found.items()
+                 if "heading" in ks or lengths.get(stretch.get(cv, -1), 0) > long_from}
         for ecv in sorted(found):
             same = f"{book} {ecv[0]}:{ecv[1]}"
             scv = to_spine.get(ecv) or (ecv if same not in vmap else None)

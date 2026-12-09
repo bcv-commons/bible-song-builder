@@ -31,7 +31,7 @@ node js/sample/client.mjs PSA 23     # a sample client: one chapter's lyrics, St
 make examples                        # rebuild examples/
 make test                            # also checks that examples/ is current
 make cast                            # rebuild the generated cast table
-make cuts                            # where long chapters can be cut (output/cut-points.txt)
+make cuts                            # the parts every long chapter is cut into (output/cut-points.txt)
 ```
 
 Needs Python ≥ 3.11 and `pyarrow`. `make setup` runs `pip install -e .` (editable, because the tool reads
@@ -203,6 +203,16 @@ range, the superscription and the psalm-heading terms (`fm.ps.*`: for the leader
 tune), the selahs and any one-letter-per-verse acrostic (all noted, not sung), the credits, and a warning when the lyrics run past
 `--max-chars` (default 5000), so you know to shorten them. Any shortening done later should be listed
 there.
+
+**Parts.** A chapter whose lyrics are longer than `cut_limit` (`layout.toml [length]`, 4,000 characters)
+gets a list of parts in its `.json` (`"parts"`: verses, sections, length, and what starts each part), and a
+stanza starts at each cut, so a part is a run of whole sections, one song each. The cuts come in tiers
+(`cut_tiers`): the BSB's section headings wherever they suffice; only where they cannot keep every part
+under the limit, a BSB stanza gap or paragraph; then a paragraph end of the Hebrew text; then any verse.
+Then the fewest parts, as even as possible. The headings and paragraphs reach every edition through the song
+plans, keyed to the Hebrew/Greek (`breaks`, plan/SCHEMA.md); the lengths are each edition's own. On the BSB,
+428 chapters are cut: 415 cuts at headings, 53 at paragraphs, 20 at stanza gaps, 2 at Hebrew paragraph ends
+(`make cuts`). A client such as studio-bibel-wiki may follow the parts or choose its own from the plan.
 
 ## Configuration
 

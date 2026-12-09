@@ -519,11 +519,32 @@ class TestPlan(unittest.TestCase):
         rut = {tuple(b["at"]): b for b in plan.load_chapter("RUT", 1).breaks}
         self.assertEqual(rut[(1, 6)]["kinds"], ["heading", "paragraph"])       # "Ruth's Loyalty to Naomi"
         self.assertEqual(rut[(1, 6)]["key"], "080010060011")
-        self.assertEqual(rut[(1, 8)]["kinds"], ["paragraph"])
+        self.assertNotIn((1, 8), rut)            # a paragraph in a short stretch between headings (secondary_from)
         psa = {tuple(b["at"]): b for b in plan.load_chapter("PSA", 18).breaks if b["at"][0] == 18}
         self.assertEqual(psa[(18, 2)]["verse"], [18, 1])                       # spine 18:1 is the title
         self.assertEqual(psa[(18, 2)]["kinds"], ["heading", "stanza"])
         self.assertIn((18, 51), psa)                                          # BSB 18:50: its last stanza
+
+    def test_parts(self):
+        """Headings wherever they suffice; a later tier only where they cannot keep the parts under
+        the limit; then the fewest parts, the most even."""
+        from bible_song_builder import parts
+        vs = [(1, v) for v in range(1, 11)]
+        size = {v: 100 for v in vs}                       # 1,000 characters of lines, rendered as 1,000
+        tiers = {(1, 4): (0, "heading"), (1, 6): (0, "heading"), (1, 8): (0, "heading"),
+                 (1, 3): (1, "paragraph"), (1, 9): (2, "source_paragraph")}
+        self.assertIsNone(parts.choose(vs, size, 1000, tiers, 3, 1000, True))          # it fits
+        # under 600: one heading is enough, the one giving the more even parts (1:6)
+        self.assertEqual(parts.choose(vs, size, 1000, tiers, 3, 600, True), [0, 5])
+        # under 400: two headings (1:1-3, 1:4-7, 1:8-10)
+        self.assertEqual(parts.choose(vs, size, 1000, tiers, 3, 400, True), [0, 3, 7])
+        # under 250: 1:1-3 is too long: the paragraph at 1:3 is needed, and 1:8-10 the source paragraph at 1:9
+        self.assertEqual(parts.choose(vs, size, 1000, tiers, 3, 250, True), [0, 2, 3, 5, 7, 8])
+        # no candidate at all: any verse start, as even as possible
+        self.assertEqual(parts.choose(vs, size, 1000, {}, 3, 600, True), [0, 5])
+        self.assertIsNone(parts.choose(vs, size, 1000, {}, 3, 600, False))
+        out = parts.parts(vs, size, 1000, [0, 5], tiers, [vs[:5], vs[5:]])
+        self.assertEqual(out[1], {"verses": ["1:6", "1:10"], "sections": [1, 1], "starts": "heading", "chars": 500})
 
     def test_spine_chapters(self):
         """An edition chapter reads every spine chapter a verse comes from, also two chapters away

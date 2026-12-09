@@ -584,9 +584,10 @@ def break_strength(ln: LyricLine, prev: LyricLine, signals: dict[str, dict], bt:
 
 
 def stanzas(lines: list[LyricLine], bt: BookText, max_lines: int, signals: dict[str, dict] | None = None,
-            cfg: dict | None = None, is_nt: bool = False) -> list[Stanza]:
+            cfg: dict | None = None, is_nt: bool = False, part_starts=()) -> list[Stanza]:
     """Stanzas: a new one after a source paragraph end and at a new acrostic letter (and at the
-    edition's paragraphs if layout.toml asks for it). A run longer than ``max_lines`` is split at
+    edition's paragraphs if layout.toml asks for it), and at the verses ``part_starts`` where a
+    long chapter is cut into parts (parts.py). A run longer than ``max_lines`` is split at
     verse starts: into as few stanzas as fit, at the strongest source breaks, as even as possible."""
     cfg = cfg or {}
     signals = signals or {}
@@ -600,6 +601,9 @@ def stanzas(lines: list[LyricLine], bt: BookText, max_lines: int, signals: dict[
         for i in starts_verse:
             if lines[i].cv in bt.paragraph_starts:
                 reason.setdefault(i, "paragraph")
+    for i in starts_verse:
+        if lines[i].cv in part_starts:
+            reason.setdefault(i, "part")
     for i, ln in enumerate(lines):
         if ln.acrostic:
             reason[i] = "acrostic"

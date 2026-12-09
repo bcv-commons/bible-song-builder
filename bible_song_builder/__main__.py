@@ -11,7 +11,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import __version__, align, cast, castbuild, config, edition, fetch, lines, moods, plan, profiles, render, structure, textforms
+from . import __version__, align, cast, castbuild, config, edition, fetch, lines, moods, parts, plan, profiles, render, structure, textforms
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -71,8 +71,6 @@ def build_chapter(book: str, chapter: int, ed: str, bt: edition.BookText, al: al
                                     marks=marks, poetry=layout.get("lines", {}).get("poetry", "clauses+halves"),
                                     text_cfg=layout.get("text"), pull=pull_unaligned(layout, al))
     is_nt = bp["testament"] == "nt"
-    sts = lines.stanzas(lyric_lines, bt, args.max_lines, cp.signals,
-                        layout.get("stanzas", {}), is_nt)
     elsewhere = {ln.speaker.id: ln.speaker for ln in lyric_lines if ln.speaker and ln.speaker.pointer}
 
     spine_verses = sorted({(r["chapter"], r["verse"]) for r in ch_rows})
@@ -84,22 +82,29 @@ def build_chapter(book: str, chapter: int, ed: str, bt: edition.BookText, al: al
     share = layout.get("setting", {}).get("share", 0.5)
     setting = ("song" if len(song) >= share * n else
                "poetry" if len(song | poetic) >= share * n else "prose")
-    secs = render.sections(sts, setting, song | poetic, layout.get("chorus"))
-    sec_moods = None
     count = layout.get("text", {}).get("count", "words")
-    for src in moods.span_config()["sections"]:
-        if src == "spans":
-            sec_moods = moods.span_section_moods(
-                book, [[(ln.row, lines.count_units(ln.text, count)) for ln in s.stanza.lines] for s in secs],
-                ch_rows, cp.mood_spans, profile, words)
-        elif src == "words":
-            sec_moods = moods.section_moods(book, [s.stanza.verses for s in secs], cp.mood_facts, cp.model_moods,
-                                            to_ed, profile, words)
-        if sec_moods is not None and any(sec_moods):
-            break
-    sec_moods = sec_moods or [None] * len(secs)
-    for s, m in zip(secs, sec_moods):
-        s.mood = m
+
+    def arrange(part_starts=()):
+        """Stanzas, sections and section moods (a part start begins a stanza)."""
+        sts = lines.stanzas(lyric_lines, bt, args.max_lines, cp.signals, layout.get("stanzas", {}), is_nt, part_starts)
+        secs = render.sections(sts, setting, song | poetic, layout.get("chorus"))
+        sec_moods = None
+        for src in moods.span_config()["sections"]:
+            if src == "spans":
+                sec_moods = moods.span_section_moods(
+                    book, [[(ln.row, lines.count_units(ln.text, count)) for ln in s.stanza.lines] for s in secs],
+                    ch_rows, cp.mood_spans, profile, words)
+            elif src == "words":
+                sec_moods = moods.section_moods(book, [s.stanza.verses for s in secs], cp.mood_facts, cp.model_moods,
+                                                to_ed, profile, words)
+            if sec_moods is not None and any(sec_moods):
+                break
+        sec_moods = sec_moods or [None] * len(secs)
+        for s, m in zip(secs, sec_moods):
+            s.mood = m
+        return secs, sec_moods
+
+    secs, sec_moods = arrange()
 
     notes = [f"Superscription before {c}:{v} (not sung): {t}" for (c, v), t in sorted(bt.titles.items()) if c == chapter]
     if layout.get("psalms", {}).get("heading_terms", True):
@@ -139,10 +144,32 @@ def build_chapter(book: str, chapter: int, ed: str, bt: edition.BookText, al: al
     if args.style:
         style_note = "Style: given on the command line (--style)"
 
-    notes_text, lyrics = render.render(bt.name, chapter, ed, setting, secs,
-                                 chapter_credits(bp, chapter, ed, al, mood, sec_moods), profile, style=args.style,
-                                 max_chars=args.max_chars, names=lambda sp: sp.label or cast.cast_name(sp.id),
-                                 extra_notes=notes, layout=layout, letter_names=letter_names, style_note=style_note)
+    def draw(secs, sec_moods):
+        return render.render(bt.name, chapter, ed, setting, secs,
+                             chapter_credits(bp, chapter, ed, al, mood, sec_moods), profile, style=args.style,
+                             max_chars=args.max_chars, names=lambda sp: sp.label or cast.cast_name(sp.id),
+                             extra_notes=notes, layout=layout, letter_names=letter_names, style_note=style_note)
+
+    notes_text, lyrics = draw(secs, sec_moods)
+    # a chapter too long for one song: where to cut it into parts (parts.py), stanzas starting there
+    length = layout.get("length", {})
+    size: dict[tuple[int, int], int] = {}
+    for ln in lyric_lines:
+        size[ln.cv] = size.get(ln.cv, 0) + len(ln.text) + 1
+    tiers = parts.verse_tiers(lyric_lines, cp.breaks, to_ed, chapter, length.get("cut_tiers", []))
+    limit = length.get("cut_limit", 4000)
+    part_list, total = None, len(lyrics)
+    for _ in range(3):          # the stanza tags at the cuts lengthen the lyrics: choose again if a part grew over
+        starts = parts.choose(ch_verses, size, total, tiers, len(length.get("cut_tiers", [])), limit,
+                              length.get("cut_any_verse", True))
+        if not starts or len(starts) < 2:
+            break
+        secs, sec_moods = arrange({ch_verses[i] for i in starts[1:]})
+        notes_text, lyrics = draw(secs, sec_moods)
+        part_list = parts.parts(ch_verses, size, len(lyrics), starts, tiers, [s.stanza.verses for s in secs])
+        if len(lyrics) == total or all(p["chars"] <= limit or p["verses"][0] == p["verses"][1] for p in part_list):
+            break
+        total = len(lyrics)
     data = {
         "book": book, "chapter": chapter, "edition": ed, "setting": setting,
         "profile": {"name": profile.name, "lead": profile.lead, "persona": profile.persona,
@@ -168,6 +195,7 @@ def build_chapter(book: str, chapter: int, ed: str, bt: edition.BookText, al: al
                        "selah": ln.selah} for ln in s.stanza.lines],
             "starts": s.kind,
         } for s in secs],
+        "parts": part_list,
     }
     return {"notes": notes_text, "lyrics": lyrics, "style": style, "own_style": bool(added) or bool(args.style),
             "data": data}

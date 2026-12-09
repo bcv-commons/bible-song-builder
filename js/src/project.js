@@ -7,9 +7,10 @@ import { buildLines, countUnits, phrase, speakerHits, speakerLabels, stanzas } f
 import { applyOverrides, chapterStyle, editionMoods, familyWords, sectionMoods, sourceCredits, spanConfig, spanSectionMoods, withReadings } from './moods.js';
 import { render, sections } from './render.js';
 import { chapterMarks, settingVerses } from './textforms.js';
+import * as partsJs from './parts.js';
 import { cvC, cvKey, fmtCv, pyLen, removePrefix, sortedNums } from './util.js';
 
-export const VERSION = '0.4.6';
+export const VERSION = '0.4.7';
 const PLAN_SCHEMA_MAJOR = '1';
 
 /** What half 2 reads for edition chapter c: the plans of the spine chapters spineChapters names
@@ -119,7 +120,6 @@ export function projectChapter(ctx, chapter, plan) {
         minTokens: args.min_words, marks, poetry: (layout.lines || {}).poetry ?? 'clauses+halves', textCfg: layout.text,
         pull: pullUnaligned(layout, al),
     });
-    const sts = stanzas(lyricLines, bt, args.max_lines, plan.signals, layout.stanzas || {}, bp.testament === 'nt');
     const elsewhere = new Map();
     for (const ln of lyricLines) if (ln.speaker && ln.speaker.pointer) elsewhere.set(ln.speaker.id, ln.speaker);
 
@@ -128,23 +128,30 @@ export function projectChapter(ctx, chapter, plan) {
     const inChapter = (vs) => new Set([...vs].map(toEd).filter((e) => e !== null && cvC(e) === chapter));
     const song = inChapter(sv.song), poetic = inChapter(sv.poetic);
     const sungOrPoetic = new Set([...song, ...poetic]);
-    const n = Math.max(bt.chapterVerses(chapter).length, 1);
+    const chVerses = bt.chapterVerses(chapter).map((v) => cvKey(v.chapter, v.verse));
+    const n = Math.max(chVerses.length, 1);
     const share = (layout.setting || {}).share ?? 0.5;
     const setting = song.size >= share * n ? 'song' : sungOrPoetic.size >= share * n ? 'poetry' : 'prose';
-    const secs = sections(sts, setting, sungOrPoetic, layout.chorus);
-    let secMoods = null;
     const countMode = (layout.text || {}).count || 'words';
-    for (const src of spanConfig(cfg).sections) {
-        if (src === 'spans') {
-            secMoods = spanSectionMoods(cfg, book, secs.map((s) => s.stanza.lines.map((ln) => [ln.row, countUnits(ln.text, countMode)])),
-                plan.rows, plan.moodSpans, profile, ctx.words);
-        } else if (src === 'words') {
-            secMoods = sectionMoods(cfg, book, secs.map((s) => s.stanza.verses), plan.moodFacts, plan.modelMoods, toEd, profile, ctx.words);
+    /** stanzas, sections and section moods (a part start begins a stanza) */
+    const arrange = (partStarts = new Set()) => {
+        const sts = stanzas(lyricLines, bt, args.max_lines, plan.signals, layout.stanzas || {}, bp.testament === 'nt', partStarts);
+        const secs = sections(sts, setting, sungOrPoetic, layout.chorus);
+        let secMoods = null;
+        for (const src of spanConfig(cfg).sections) {
+            if (src === 'spans') {
+                secMoods = spanSectionMoods(cfg, book, secs.map((s) => s.stanza.lines.map((ln) => [ln.row, countUnits(ln.text, countMode)])),
+                    plan.rows, plan.moodSpans, profile, ctx.words);
+            } else if (src === 'words') {
+                secMoods = sectionMoods(cfg, book, secs.map((s) => s.stanza.verses), plan.moodFacts, plan.modelMoods, toEd, profile, ctx.words);
+            }
+            if (secMoods !== null && secMoods.some(Boolean)) break;
         }
-        if (secMoods !== null && secMoods.some(Boolean)) break;
-    }
-    secMoods = secMoods || secs.map(() => null);
-    secs.forEach((s, i) => { s.mood = secMoods[i]; });
+        secMoods = secMoods || secs.map(() => null);
+        secs.forEach((s, i) => { s.mood = secMoods[i]; });
+        return [secs, secMoods];
+    };
+    let [secs, secMoods] = arrange();
 
     const titles = sortedNums(bt.titles.keys()).filter((k) => cvC(k) === chapter);
     const notes = titles.map((k) => `Superscription before ${fmtCv(k)} (not sung): ${bt.titles.get(k)}`);
@@ -180,11 +187,29 @@ export function projectChapter(ctx, chapter, plan) {
     styleNote += `. To change: config/books/${book}.toml, [chapters.${chapter}] (mood or style)`;
     if (args.style) styleNote = 'Style: given on the command line (--style)';
 
-    const [notesText, lyrics] = render(bt.name, chapter, edition.name, setting, secs,
+    const draw = () => render(bt.name, chapter, edition.name, setting, secs,
         chapterCredits(ctx, chapter, mood, secMoods), profile, {
             maxChars: args.max_chars, names: (sp) => sp.label || castName(cfg, sp.id), extraNotes: notes, layout,
             letterNames, styleNote,
         });
+    let [notesText, lyrics] = draw();
+    // a chapter too long for one song: where to cut it into parts (parts.js), stanzas starting there
+    const length = layout.length || {};
+    const cutTiers = length.cut_tiers || [];
+    const size = new Map();
+    for (const ln of lyricLines) size.set(ln.cv, (size.get(ln.cv) || 0) + pyLen(ln.text) + 1);
+    const tiers = partsJs.verseTiers(lyricLines, plan.breaks || [], toEd, chapter, cutTiers);
+    const limit = length.cut_limit ?? 4000;
+    let partList = null, total = pyLen(lyrics);
+    for (let round = 0; round < 3; round++) {   // the stanza tags at the cuts lengthen the lyrics: choose again if a part grew over
+        const starts = partsJs.choose(chVerses, size, total, tiers, cutTiers.length, limit, length.cut_any_verse ?? true);
+        if (!starts || starts.length < 2) break;
+        [secs, secMoods] = arrange(new Set(starts.slice(1).map((i) => chVerses[i])));
+        [notesText, lyrics] = draw();
+        partList = partsJs.parts(chVerses, size, pyLen(lyrics), starts, tiers, secs.map((s) => s.stanza.verses));
+        if (pyLen(lyrics) === total || partList.every((p) => p.chars <= limit || p.verses[0] === p.verses[1])) break;
+        total = pyLen(lyrics);
+    }
     const ownStyle = Boolean(added) || Boolean(args.style);
     const data = {
         book, chapter, edition: edition.name, setting,
@@ -206,6 +231,7 @@ export function projectChapter(ctx, chapter, plan) {
             })),
             starts: s.kind,
         })),
+        parts: partList,
     };
     return { notes: notesText, lyrics, style, own_style: ownStyle, data, chars: pyLen(lyrics) };
 }

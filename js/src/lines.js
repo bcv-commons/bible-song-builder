@@ -500,7 +500,7 @@ export function breakStrength(ln, prev, signals, bt, weights = null) {
 }
 
 /** Stanzas (lines.stanzas) */
-export function stanzas(lines, bt, maxLines, signals = null, cfg = null, isNt = false) {
+export function stanzas(lines, bt, maxLines, signals = null, cfg = null, isNt = false, partStarts = new Set()) {
     cfg = cfg || {};
     signals = signals || {};
     const reason = new Map();
@@ -511,6 +511,7 @@ export function stanzas(lines, bt, maxLines, signals = null, cfg = null, isNt = 
     if (edPar === 'always' || (edPar === 'nt' && isNt)) {
         for (const i of startsVerse) if (bt.paragraphStarts.has(lines[i].cv)) setdefault(i, 'paragraph');
     }
+    for (const i of startsVerse) if (partStarts.has(lines[i].cv)) setdefault(i, 'part');   // parts.js
     lines.forEach((ln, i) => { if (ln.acrostic) reason.set(i, 'acrostic'); });
     const cuts = [...reason.keys()].filter((c) => c > 0 && c < lines.length).sort((a, b) => a - b);
     const bounds = [0, ...cuts, lines.length];

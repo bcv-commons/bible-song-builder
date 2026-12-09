@@ -107,6 +107,7 @@ The angel appeared to her and said,
 The Lord is with you.”
 
 [Verse 10]
+[Mood: hopeful]
 [Lead Vocal]
 Mary was greatly troubled at his words
 and wondered what kind of greeting this might be.
@@ -114,12 +115,11 @@ So the angel told her,
 [Male Vocal]
 “Do not be afraid, Mary,
 for you have found favor with God.
-
-[Verse 11]
-[Mood: hopeful]
 Behold, you will conceive
 and give birth to a son,
 and you are to give Him the name Jesus.
+
+[Verse 11]
 He will be great
 and will be called the Son of the Most High.
 The Lord God will give Him the throne of His father David,
@@ -143,6 +143,9 @@ So the Holy One to be born will be called the Son of God.
 Look, even Elizabeth your relative has conceived a son in her old age,
 and she who was called barren is in her sixth month.
 For no word from God will ever fail.”
+
+[Verse 13]
+[Mood: calm]
 [Female Vocal]
 “I am the Lord’s servant,”
 [Lead Vocal]
@@ -152,14 +155,14 @@ Mary answered.
 [Lead Vocal]
 Then the angel left her.
 
-[Verse 13]
+[Verse 14]
 In those days
 Mary got ready
 and hurried to a town in the hill country of Judah,
 where she entered the home of Zechariah
 and greeted Elizabeth.
 
-[Verse 14]
+[Verse 15]
 When Elizabeth heard Mary’s greeting,
 the baby leaped in her womb,
 and Elizabeth was filled with the Holy Spirit.
@@ -200,11 +203,13 @@ remembering to be merciful,
 as He promised to our fathers,
 to Abraham and his descendants forever.”
 
-[Verse 15]
-[Mood: joyful]
+[Verse 16]
 [Lead Vocal]
 Mary stayed with Elizabeth for about three months
 and then returned home.
+
+[Verse 17]
+[Mood: joyful]
 When the time came for Elizabeth
 to have her child,
 she gave birth to a son.
@@ -212,20 +217,22 @@ Her neighbors and relatives heard
 that the Lord had shown her great mercy,
 and they rejoiced with her.
 
-[Verse 16]
+[Verse 18]
 On the eighth day, when
 they came to circumcise the child,
 they were going to name him after his father Zechariah.
 But his mother replied,
 [Female Vocal]
 “No! He shall be called John.”
+
+[Verse 19]
 [Lead Vocal]
 They said to her,
 [Choir]
 “There is no one among your relatives
 who bears this name.”
 
-[Verse 17]
+[Verse 20]
 [Lead Vocal]
 So they made signs to his father
 to find out what he wanted
@@ -235,11 +242,13 @@ Zechariah asked for a tablet and wrote,
 “His name is John.”
 [Lead Vocal]
 And they were all amazed.
+
+[Verse 21]
 Immediately Zechariah’s mouth was opened
 and his tongue was released,
 and he began to speak, praising God.
 
-[Verse 18]
+[Verse 22]
 All their neighbors were filled with awe,
 and people throughout the hill country of Judea were talking about these events.
 And all who heard this wondered in their hearts and asked,
@@ -281,7 +290,7 @@ to shine on
 those who live in darkness and in the shadow of death,
 to guide our feet into the path of peace.”
 
-[Verse 19]
+[Verse 23]
 [Lead Vocal]
 And the child grew
 and became strong in spirit;
