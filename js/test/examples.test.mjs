@@ -24,6 +24,24 @@ test('examples/ byte for byte', async () => {
     for (const k of Object.keys(want).sort()) assert.equal(got[k], want[k], k);
 });
 
+test('a compact alignment, byte for byte with the Python CLI (--compact)', async () => {
+    // the path most editions take (content-word links only: lines pulled over unlinked words, quote starts);
+    // the BSB examples use the full layer, so they do not cover it
+    const { execFileSync } = await import('node:child_process');
+    const { mkdtemp } = await import('node:fs/promises');
+    const { tmpdir } = await import('node:os');
+    const { buildBook, loadConfig } = await import('../node/build.js');
+    const cfg = await loadConfig(ROOT);
+    cfg.pins.editions.BSB = { ...cfg.pins.editions.BSB, full_layer: null };
+    const out = await mkdtemp(join(tmpdir(), 'bsb-compact-'));
+    for (const [book, c] of [['JHN', 1], ['MAT', 10], ['RUT', 1]]) {
+        execFileSync('python3', ['-m', 'bible_song_builder', book, String(c), '--out', out, '--bare', '--compact'], { cwd: ROOT });
+        for (const [name, text] of Object.entries(await buildBook(ROOT, cfg, 'BSB', book, [c]))) {
+            assert.equal(text, await readFile(join(out, book, name), 'utf8'), `${book}/${name}`);
+        }
+    }
+});
+
 test('spine chapters two away (align.spine_chapters)', async () => {
     const { spineChapters } = await import('../src/index.js');
     const vmap = { 'PSA 115:1': 'PSA 113:9', 'PSA 114:1': 'PSA 113:1', 'GEN 9:1': 'PSA 113:2' };

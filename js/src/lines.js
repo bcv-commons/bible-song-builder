@@ -111,6 +111,18 @@ function pullStart(v, t, lo, own, rule, ends, commas) {
     return at;
 }
 
+/** The token after a speech-introducing colon (layout.toml [text] speech_intro_punctuation) in the run
+ *  of unlinked words before token s (after lo), the nearest to s; null if none (lines._speech_colon) */
+function speechColon(v, s, lo, own, colons) {
+    let i = s;
+    while (i - 1 > lo && !own.has(i - 1)) i--;
+    let found = null;
+    for (let j = Math.max(i, 1); j < s; j++) {
+        if ([...v.text.slice(v.spans[j - 1][1], v.spans[j][0])].some((c) => colons.has(c))) found = j;
+    }
+    return found;
+}
+
 const isQuoteMark = (c) => /^[\p{Pi}\p{Pf}]$/u.test(c) || '"\'«»‹›„‚'.includes(c);
 
 /** The token after lo nearest to t (a quote's first linked word) that opens with a quotation mark
@@ -313,6 +325,7 @@ export function buildLines(cfg, bt, chapter, rows, al, speakers, vmapCv, { minTo
     const ends = ownEnds.size ? ownEnds : CLAUSE_END;
     const ownCommas = new Set(textCfg.comma_punctuation || '');
     const commas = ownCommas.size ? ownCommas : COMMAS;
+    const colons = new Set(textCfg.speech_intro_punctuation || '');
     const verses = bt.chapterVerses(chapter);
     const breaks = new Map(), owner = new Map(), verseRows = new Map();
     const paraEnds = [];
@@ -390,6 +403,8 @@ export function buildLines(cfg, bt, chapter, rows, al, speakers, vmapCv, { minTo
                     if (cand.has(t)) {          // also a refrain's start: "“Truly, truly, I tell you"
                         const before = lo >= 0 ? (cand.get(moved.has(lo) ? moved.get(lo) : lo) || own.get(lo) || null) : null;
                         if (cand.get(t).quotation && !(before && before.quotation)) {
+                            const c = fixed.has(t) ? null : speechColon(v, s, lo, own, colons);
+                            if (c !== null) s = c;
                             const i = quoteOpen(v, t, lo, opening);
                             if (i !== null && i < s && !(i <= lo && fixed.has(lo))) {
                                 s = i;

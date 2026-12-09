@@ -244,7 +244,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--print", action="store_true", help="also print the result")
     ap.add_argument("--bare", action="store_true", help="write only the book and chapter files (no cast.csv, "
                                                         "README.txt), e.g. for examples/")
+    ap.add_argument("--compact", action="store_true", help="use only the compact (content-word) alignment, as most "
+                    "editions have: the edition's full layer is left out (a test of the compact path)")
     args = ap.parse_args(argv)
+    if args.compact:
+        fetch.pins()["editions"][args.edition]["full_layer"] = None
     apply_layout_defaults(args)
 
     book = args.book.upper()
