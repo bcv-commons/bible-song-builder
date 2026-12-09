@@ -26,7 +26,8 @@ Voices: [Male Vocal] Gabriel, Zechariah; [Female Vocal] Mary, Elizabeth; [Choir]
 [Bridge] 1:76-79  · [Mood: hopeful] tiqvah תִּקְוָה (md.batach), from passage-mood-spans-model LUK 1:76-79 (pass a) “επισκεψεται ημας ανατολη εξ υψους”; passage-mood-spans-model LUK 1:76-77 (pass b) “προφήτης Ὑψίστου κληθήσῃ” (model-read)
 [Verse 19] 1:80
 Shortened or paraphrased: nothing; every line is the edition's text, verbatim.
-Length: 8523 characters, over 5000; shorten before use and list the cuts here.
+Left out of the lyrics: quotation marks (Suno speaks quoted text, sings (…) as a backing vocal and reads […] as a tag); the words are the edition's (layout.toml [text]).
+Length: 8483 characters, over 5000; shorten before use and list the cuts here.
 Text: BSB, Public Domain (berean.bible, 2023-04-30).
 Structure: bcv-commons/greek-nt-clause-lines v0.3, passage-facts v0.3.4, clause-connectives v0.1 and clause-columns v1.2, CC BY-SA 4.0 (bcv-commons; MACULA, Clear Bible / Biblica, CC BY 4.0; MAM, unfoldingWord ULT, UBS dictionaries, CC BY-SA 4.0).
 Alignment: bcv-commons/full-alignments-manual v1.1, layer eng_BSB+manual+bsb-tables (BSB translation tables, CC0).

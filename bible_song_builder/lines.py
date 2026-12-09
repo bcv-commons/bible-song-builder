@@ -167,6 +167,22 @@ def _pull_start(v: Verse, t: int, lo: int, own, rule: tuple, ends: set, commas: 
     return at
 
 
+def _speech_colon(v: Verse, s: int, lo: int, own, colons: set) -> int | None:
+    """The token after a speech-introducing colon (layout.toml [text] speech_intro_punctuation) in the
+    run of unlinked words before token ``s`` (after token ``lo``), the nearest to ``s``; None if
+    there is none. A quote's first words after the colon are the speech, also where a quotation mark
+    opens later in the run: an inner quotation (Schlachter John 1:23 'Er sprach: Ich bin «eine
+    Stimme': the speech is "Ich bin", the guillemets mark Isaiah's words)."""
+    i = s
+    while i - 1 > lo and i - 1 not in own:
+        i -= 1
+    found = None
+    for j in range(max(i, 1), s):
+        if any(c in colons for c in v.text[v.spans[j - 1][1]:v.spans[j][0]]):
+            found = j
+    return found
+
+
 def _is_quote_mark(c: str) -> bool:
     return unicodedata.category(c) in ("Pi", "Pf") or c in "\"'«»‹›„‚"
 
@@ -395,6 +411,7 @@ def build_lines(bt: BookText, chapter: int, rows: list[dict], al: Alignment,
     opening = line_start_rule(text_cfg)
     ends = set(text_cfg.get("clause_end_punctuation", "")) or CLAUSE_END
     commas = set(text_cfg.get("comma_punctuation", "")) or COMMAS
+    colons = set(text_cfg.get("speech_intro_punctuation", ""))
     verses = bt.chapter_verses(chapter)
     # break candidates per edition verse: token -> the first clause row (source order) breaking there
     breaks: dict[tuple[int, int], dict[int, dict]] = {}
@@ -472,6 +489,9 @@ def build_lines(bt: BookText, chapter: int, rows: list[dict], al: Alignment,
                     if t in cand:          # also a refrain's start: "“Truly, truly, I tell you"
                         before = (cand.get(moved.get(lo, lo)) or own.get(lo)) if lo >= 0 else None
                         if cand[t].get("quotation") and not (before or {}).get("quotation"):
+                            c = _speech_colon(v, s, lo, own, colons) if t not in fixed else None
+                            if c is not None:
+                                s = c
                             i = _quote_open(v, t, lo, opening)
                             if i is not None and i < s and not (i <= lo and lo in fixed):
                                 s = i

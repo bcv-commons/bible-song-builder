@@ -5,8 +5,8 @@ config/books.toml), so every chapter of a book sounds alike. A voice tag names a
 (config/cast.csv gives each speaker's class), never a person; who each tag stands for is
 listed in the notes file.
 
-Every lyric line is the edition's own text, verbatim. Nothing is shortened, paraphrased or
-added here. A later writing step that shortens must list what it changed in the comment
+Every lyric line is the edition's own words, verbatim. Nothing is shortened, paraphrased or
+added here; quotation marks and brackets are left out (strip_marks, layout.toml [text]). A later writing step that shortens must list what it changed in the comment
 block. Section labels come from the data: [Verse n] for each stanza, [Bridge] for a stanza
 the facts set as song or poetic lines inside a prose chapter, and [Chorus] for a line the
 chapter itself repeats (at least ``CHORUS_MIN`` times), in the places it occurs.
@@ -14,11 +14,69 @@ chapter itself repeats (at least ``CHORUS_MIN`` times), in the places it occurs.
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
 
 from .lines import LyricLine, Stanza
 from .profiles import Profile
+
+SENTENCE_PUNCT = set(".,;:!?…—–")
+
+
+def _word(c: str) -> bool:
+    return bool(c) and unicodedata.category(c)[0] in "LNM"
+
+
+def strip_marks(texts: list[str], text_cfg: dict | None) -> tuple[list[str], list[str]]:
+    """The lyric lines with the marks Suno would not sing as words left out (layout.toml [text]):
+    quotation marks (Suno speaks quoted text) and brackets ((...) is sung as a backing vocal, [...]
+    read as a tag), the words kept. Double marks (quote_marks) go wherever they stand. A single mark
+    (single_quote_marks: ‘ ’ ‚ ') goes only as a quotation: an opening one at a word's start paired
+    with a later closing one after punctuation or before it (‘Go,’ / ‘the Lord’.), so apostrophes
+    (l’homme, Naomi’s, brothers’ wives) stay. Lines are read in order, as a quote may span lines.
+    Returns (the lines, what was left out: "quotation marks", "brackets")."""
+    cfg = text_cfg or {}
+    double = set(cfg.get("quote_marks", "")) if cfg.get("drop_quote_marks", False) else set()
+    single = set(cfg.get("single_quote_marks", "")) if cfg.get("drop_quote_marks", False) else set()
+    brackets = set(cfg.get("brackets", "")) if cfg.get("drop_brackets", False) else set()
+    drop: set[tuple[int, int]] = set()
+    opened: list[tuple[int, int]] = []
+    for n, t in enumerate(texts):
+        for i, c in enumerate(t):
+            if c in double or c in brackets:
+                drop.add((n, i))
+            elif c in single:
+                prev, nxt = (t[i - 1] if i else ""), (t[i + 1] if i + 1 < len(t) else "")
+                if _word(prev) and _word(nxt):
+                    continue                                   # inside a word: l’homme
+                if not _word(prev) and prev not in SENTENCE_PUNCT and (_word(nxt) or nxt in double):
+                    opened.append((n, i))                      # ‘Go
+                elif opened and not _word(nxt) and (prev in SENTENCE_PUNCT or nxt == "" or nxt in SENTENCE_PUNCT
+                                                     or nxt in double):
+                    drop.add(opened.pop())                     # Go,’ / Lord’.
+                    drop.add((n, i))
+    # the inner space of a spaced mark goes with it: "« Nous partons »," -> "Nous partons,"
+    for n, i in sorted(drop):
+        t = texts[n]
+        before, after = (t[i - 1] if i else ""), (t[i + 1] if i + 1 < len(t) else "")
+        if after == " " and before in ("", " "):
+            drop.add((n, i + 1))                     # opening: « Nous
+        elif before == " " and after != " " and not _word(after):
+            drop.add((n, i - 1))                     # closing: partons »,
+    out, kinds = [], []
+    for n, t in enumerate(texts):
+        kept = "".join(c for i, c in enumerate(t) if (n, i) not in drop)
+        if kept != t:
+            for i, c in enumerate(t):
+                if (n, i) in drop and c != " ":
+                    k = "brackets" if c in brackets else "quotation marks"
+                    if k not in kinds:
+                        kinds.append(k)
+            kept = re.sub(" {2,}", " ", kept).strip()
+        out.append(kept)
+    return out, kinds
+
 
 @dataclass
 class Section:
@@ -163,6 +221,8 @@ def render(book_name: str, chapter: int, edition_name: str, setting: str, secs: 
     cast_used: dict[str, list[str]] = {}
     cur_key, cur_tag = None, tags.get("narrator")
     cur_mood = None
+    sung, dropped = strip_marks([ln.text for s in secs for ln in s.stanza.lines], layout.get("text"))
+    sung_at = iter(sung)
     label: dict[str, str] = {}
     for s in secs:
         if part and s.label.startswith("Verse ") and s.label not in label:
@@ -190,10 +250,13 @@ def render(book_name: str, chapter: int, edition_name: str, setting: str, secs: 
                     lst = cast_used.setdefault(tag, [])
                     if who not in lst:
                         lst.append(who)
+            text = next(sung_at)
+            if not text:
+                continue                    # only marks
             if key != cur_key and tag and (tag != cur_tag or key is not None):
                 body.append(tag)
             cur_key, cur_tag = key, tag
-            body.append(ln.text)
+            body.append(text)
             if ln.selah and selah_tag:
                 body.append(selah_tag)
     lyrics = "\n".join(body) + "\n"
@@ -218,6 +281,9 @@ def render(book_name: str, chapter: int, edition_name: str, setting: str, secs: 
         notes.append(f"[{label.get(s.label, s.label)}] {_range(book_name, s.stanza.verses)}{let}{md}")
     notes.extend(extra_notes or [])
     notes.append("Shortened or paraphrased: nothing; every line is the edition's text, verbatim.")
+    if dropped:
+        notes.append("Left out of the lyrics: " + " and ".join(dropped) + " (Suno speaks quoted text, sings (…) as a "
+                     "backing vocal and reads […] as a tag); the words are the edition's (layout.toml [text]).")
     if len(lyrics) > max_chars:
         notes.append(f"Length: {len(lyrics)} characters, over {max_chars}; shorten before use and list the cuts here.")
     notes.extend(credits)

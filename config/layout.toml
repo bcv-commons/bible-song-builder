@@ -29,6 +29,29 @@ clause_end_punctuation = ".,;:!?…。，、；：！？"
 # comma or another mark.
 comma_punctuation = ",，、"
 
+# Marks that introduce speech. Where a quote starts after narration, in a run of unlinked words, the
+# quote starts after such a mark, also when a quotation mark opens later in the run: that one marks
+# an inner quotation (Schlachter John 1:23 "Er sprach: Ich bin «eine Stimme …»": the speech starts at
+# "Ich bin"). "" turns it off.
+speech_intro_punctuation = ":："
+
+# Leave the quotation marks out of the lyrics (the words stay): Suno speaks quoted text instead of
+# singing it, and the voice tags already say who sings. The .json keeps the edition's text.
+drop_quote_marks = true
+
+# The double quotation marks: left out wherever they stand.
+quote_marks = "\"“”„‟«»‹›「」『』"
+
+# The single ones: left out only as a pair around a quotation (‘Go,’ he said), never inside or at the
+# end of a word as an apostrophe (l’homme, Naomi’s, brothers’ wives). "" keeps every single mark
+# (for a language that writes a glottal stop or another letter with ’ at a word's start).
+single_quote_marks = "‘’‚‛'"
+
+# Leave brackets out of the lyrics (the words stay): Suno sings (…) as a backing vocal and reads
+# […] as a tag, so it would not sing the words at all.
+drop_brackets = true
+brackets = "()[]{}"
+
 # For "list": the marks that belong to the start of the next line (opening quotes and brackets,
 # Spanish ¿ ¡, dashes).
 line_start_punctuation = "“‘\"'([{«‹¿¡—–-"

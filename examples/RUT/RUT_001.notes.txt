@@ -15,6 +15,7 @@ Voices: [Female Vocal] Naomi, Ruth; [Female Choir] two daughters-in-law, the wom
 [Verse 10] 1:22  · [Mood: hopeful] tiqvah תִּקְוָה (md.batach) “hope”, from passage-mood-spans-model RUT 1:22 (pass a, b) “בתחלת קציר שערים” (model-read)
 Named in another chapter: the women at RUT 4:14 (H802)
 Shortened or paraphrased: nothing; every line is the edition's text, verbatim.
+Left out of the lyrics: quotation marks (Suno speaks quoted text, sings (…) as a backing vocal and reads […] as a tag); the words are the edition's (layout.toml [text]).
 Text: BSB, Public Domain (berean.bible, 2023-04-30).
 Structure: bcv-commons/hebrew-clause-lines v0.3, passage-facts v0.3.4, clause-connectives v0.1 and clause-columns v1.2, CC BY-SA 4.0 (bcv-commons; MACULA, Clear Bible / Biblica, CC BY 4.0; MAM, unfoldingWord ULT, UBS dictionaries, CC BY-SA 4.0).
 Alignment: bcv-commons/full-alignments-manual v1.1, layer eng_BSB+manual+bsb-tables (BSB translation tables, CC0).

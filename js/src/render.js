@@ -5,6 +5,61 @@ import { count, fmtCv, cvC, pyLen, pyStr, pyStrip, wordRuns } from './util.js';
 
 const REFRAIN = Symbol('refrain');
 
+const SENTENCE_PUNCT = new Set('.,;:!?…—–');
+const WORD_CH = /^[\p{L}\p{N}\p{M}]$/u;
+const isWordCh = (c) => c !== '' && WORD_CH.test(c);
+
+/** [the lyric lines with quotation marks and brackets left out, the words kept; what was left out]
+ *  (render.strip_marks). Strings are read by code point, as Python does. */
+export function stripMarks(texts, textCfg) {
+    const cfg = textCfg || {};
+    const on = cfg.drop_quote_marks ?? false;
+    const dbl = new Set(on ? cfg.quote_marks || '' : '');
+    const single = new Set(on ? cfg.single_quote_marks || '' : '');
+    const brackets = new Set(cfg.drop_brackets ? cfg.brackets || '' : '');
+    const cps = texts.map((t) => [...t]);
+    const drop = new Set();
+    const key = (n, i) => `${n},${i}`;
+    const opened = [];
+    cps.forEach((t, n) => {
+        t.forEach((c, i) => {
+            if (dbl.has(c) || brackets.has(c)) {
+                drop.add(key(n, i));
+            } else if (single.has(c)) {
+                const prev = i ? t[i - 1] : '', nxt = i + 1 < t.length ? t[i + 1] : '';
+                if (isWordCh(prev) && isWordCh(nxt)) return;                          // inside a word: l’homme
+                if (!isWordCh(prev) && !SENTENCE_PUNCT.has(prev) && (isWordCh(nxt) || dbl.has(nxt))) {
+                    opened.push([n, i]);                                                  // ‘Go
+                } else if (opened.length && !isWordCh(nxt) && (SENTENCE_PUNCT.has(prev) || nxt === '' || SENTENCE_PUNCT.has(nxt) || dbl.has(nxt))) {
+                    drop.add(key(...opened.pop()));                                      // Go,’ / Lord’.
+                    drop.add(key(n, i));
+                }
+            }
+        });
+    });
+    // the inner space of a spaced mark goes with it: "« Nous partons »," -> "Nous partons,"
+    const order = [...drop].map((k) => k.split(',').map(Number)).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    for (const [n, i] of order) {
+        const t = cps[n];
+        const before = i ? t[i - 1] : '', after = i + 1 < t.length ? t[i + 1] : '';
+        if (after === ' ' && (before === '' || before === ' ')) drop.add(key(n, i + 1));
+        else if (before === ' ' && after !== ' ' && !isWordCh(after)) drop.add(key(n, i - 1));
+    }
+    const kinds = [];
+    const out = cps.map((t, n) => {
+        const kept = t.filter((c, i) => !drop.has(key(n, i))).join('');
+        if (kept === texts[n]) return kept;
+        t.forEach((c, i) => {
+            if (drop.has(key(n, i)) && c !== ' ') {
+                const k = brackets.has(c) ? 'brackets' : 'quotation marks';
+                if (!kinds.includes(k)) kinds.push(k);
+            }
+        });
+        return pyStrip(kept.replace(/ {2,}/g, ' '));
+    });
+    return [out, kinds];
+}
+
 const norm = (s) => wordRuns(s.toLowerCase()).join(' ');
 
 function section(label, stanza, sung, refrain = new Set(), kind = 'start') {
@@ -110,6 +165,8 @@ export function render(bookName, chapter, editionName, setting, secs, credits, p
     const castUsed = new Map();
     let curKey = null, curTag = tags.narrator ?? null, curMood = null;
     // part: one part of a chapter cut into songs (render.render), its [Verse n] numbered from 1
+    const [sung, dropped] = stripMarks(secs.flatMap((s) => s.stanza.lines.map((ln) => ln.text)), layout.text);
+    let sungAt = 0;
     const label = new Map();
     for (const s of secs) if (part && s.label.startsWith('Verse ') && !label.has(s.label)) label.set(s.label, `Verse ${label.size + 1}`);
     secs.forEach((s, k) => {
@@ -134,10 +191,12 @@ export function render(bookName, chapter, editionName, setting, secs, credits, p
                     if (!castUsed.get(tag).includes(who)) castUsed.get(tag).push(who);
                 }
             }
+            const text = sung[sungAt++];
+            if (!text) continue;            // only marks
             if (key !== curKey && tag && (tag !== curTag || key !== null)) body.push(tag);
             curKey = key;
             curTag = tag;
-            body.push(ln.text);
+            body.push(text);
             if (ln.selah && selahTag) body.push(selahTag);
         }
     });
@@ -161,6 +220,10 @@ export function render(bookName, chapter, editionName, setting, secs, credits, p
     }
     notes.push(...(extraNotes || []));
     notes.push("Shortened or paraphrased: nothing; every line is the edition's text, verbatim.");
+    if (dropped.length) {
+        notes.push('Left out of the lyrics: ' + dropped.join(' and ') + ' (Suno speaks quoted text, sings (…) as a '
+            + "backing vocal and reads […] as a tag); the words are the edition's (layout.toml [text]).");
+    }
     if (pyLen(lyrics) > maxChars) notes.push(`Length: ${pyLen(lyrics)} characters, over ${maxChars}; shorten before use and list the cuts here.`);
     notes.push(...credits);
     return [notes.join('\n') + '\n', lyrics];

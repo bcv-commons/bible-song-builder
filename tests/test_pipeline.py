@@ -559,6 +559,19 @@ class TestPlan(unittest.TestCase):
         self.assertEqual(profiles.language_style("qaa"), ("", ""))                         # no name
         self.assertFalse(profiles.for_book("BSB", "RUT").style.startswith("sung in"))
 
+    def test_strip_marks(self):
+        """Quotation marks and brackets left out of the lyrics, the words kept; apostrophes stay; a
+        single-mark quotation pairs across lines (Exodus 15:9)."""
+        from bible_song_builder import render
+        cfg = config.layout("BSB")["text"]
+        out, kinds = render.strip_marks(["« Nous partons », dit-il (et puis) [the LORD]", "„Geh!“ sagte er",
+                                         "He said, “I am”.", "the brothers’ wives, Naomi’s l’homme",
+                                         "‘I will pursue,", "my hand will destroy them.’"], cfg)
+        self.assertEqual(out, ["Nous partons, dit-il et puis the LORD", "Geh! sagte er", "He said, I am.",
+                               "the brothers’ wives, Naomi’s l’homme", "I will pursue,", "my hand will destroy them."])
+        self.assertEqual(kinds, ["quotation marks", "brackets"])
+        self.assertEqual(render.strip_marks(["‘Go,’ he said"], dict(cfg, single_quote_marks=""))[0], ["‘Go,’ he said"])
+
     def test_spine_chapters(self):
         """An edition chapter reads every spine chapter a verse comes from, also two chapters away
         (the Vulgate and Russian Synodal Psalms: spine PSA 115:1 is their PSA 113:9)."""
