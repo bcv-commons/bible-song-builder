@@ -1,8 +1,11 @@
 // The join: which edition tokens each Hebrew/Greek word (a MACULA key) aligned to. Mirrors
-// bible_song_builder/align.py. Nothing is fetched here: the caller passes a `files` object whose
+// bible_song_builder/align.py: the hand-made full layer where there is one, else the links of
+// bcv-commons/part-alignments folded onto whole words (each word takes its parts' target words). Nothing is fetched here: the caller passes a `files` object whose
 // async json(dataset, path) and text(dataset, path) give a file of a bcv-commons dataset at its
 // pinned revision, or null when there is no such file.
 import { cvKey, pySplit, splitOnce } from './util.js';
+
+const PARTS = 'part-alignments';
 
 export class Alignment {
     constructor(kind, layer, file) {
@@ -11,6 +14,17 @@ export class Alignment {
         this.file = file;
         this.chaptersOff = new Set();   // edition chapters whose text differs from the aligned text
         this.links = new Map();         // key -> [edition cvKey, Set of token positions]
+        this.stemLinks = new Map();     // part-alignments only: the same, from the parts that carry each word's meaning
+        this.foldRule = 'fold';
+    }
+
+    /** layout.toml [alignment] fold_rule: "stem" keeps the carrying parts' links only (align.use_fold_rule) */
+    useFoldRule(rule) {
+        if (rule !== 'stem' && rule !== 'fold') throw new Error(`layout.toml [alignment] fold_rule: ${JSON.stringify(rule)} (stem or fold)`);
+        if (rule === this.foldRule) return;
+        if (rule === 'stem' && this.kind === 'compact') { this.foldLinks = this.links; this.links = this.stemLinks; }
+        else if (rule === 'fold' && this.foldLinks) this.links = this.foldLinks;
+        this.foldRule = rule;
     }
 
     positions(key) {
@@ -41,7 +55,7 @@ function refToCv(ref) {
 
 /** spine ref -> edition ref, for every verse whose numbering differs */
 export async function verseMap(files, edition) {
-    return (await files.json('compact-alignments', `_index/${edition.verse_map}`)).map;
+    return (await files.json(PARTS, `_index/${edition.verse_map}`)).map;
 }
 
 /** The spine chapters whose plans edition chapter `chapter` needs: the chapter itself and the ones
@@ -63,11 +77,11 @@ export function spineToEdition(vmap, book, cv) {
     return refToCv(vmap[ref] ?? ref);
 }
 
-/** The aligned text's book hash and 5-hex chapter fingerprints (compact-alignments-meta) */
+/** The aligned text's book hash and 5-hex chapter fingerprints (part-alignments) */
 async function publishedFingerprints(files, edition, book) {
     if (!edition.compact_edition) return null;
     const iso = edition.iso;
-    const txt = await files.text('compact-alignments-meta', `${iso[0]}/${iso}/${edition.compact_edition}/_fingerprints.txt`);
+    const txt = await files.text(PARTS, `${iso[0]}/${iso}/${edition.compact_edition}/_fingerprints.txt`);
     if (txt === null) return null;
     for (const line of txt.split(/\r\n|\n|\r/)) {
         const parts = pySplit(line);
@@ -101,16 +115,42 @@ export async function loadAlignment(files, edition, book, fileHash, chapterFps =
     al = await load(files, edition, book, pub[0]);
     al.chaptersOff = new Set([...chapterFps].filter(([c, fp]) => pub[1].get(c) !== fp.slice(0, 5)).map(([c]) => c));
     if (al.chaptersOff.size) {
-        for (const [k, [cv]] of [...al.links]) if (al.chaptersOff.has(Math.floor(cv / 1000))) al.links.delete(k);
+        for (const links of [al.links, al.stemLinks]) {
+            for (const [k, [cv]] of [...links]) if (al.chaptersOff.has(Math.floor(cv / 1000))) links.delete(k);
+        }
     }
     return al;
 }
 
-/** Strong's number -> the book's source word keys with it, in order (compact-alignments _index,
- *  the same for every edition; a key joined with "+" is split into its words). align.lexeme_keys */
+/** Per spine verse: tokens [[key, lexeme, content, carrier], ...] (the source words) and unit_token
+ *  [token, ...] (the word each part belongs to; a link's srcOrd indexes it). align.part_index */
+export async function partIndex(files, book) {
+    const ix = await files.json(PARTS, `_index/${book}.json`);
+    if (ix !== null) return ix;
+    // until the pin reaches anaf's two-file index (2026-12-10): the one-file index of before
+    const old = await files.json(PARTS, `_index/${book}_parts.json`);
+    if (old === null) return null;
+    return Object.fromEntries(Object.entries(old).map(([ref, v]) => [ref, { tokens: v.tokens, unit_token: v.units.map((u) => u[3]) }]));
+}
+
+/** compact-alignments' _index from the part index: per verse the content words' keys (a compact
+ *  srcOrd indexes it), the function words' keys (fnOrd) and the content words' lexemes. The full
+ *  layers and imported alignments count source words this way. align.source_words */
+export async function sourceWords(files, book) {
+    const ix = await partIndex(files, book);
+    const keys = {}, fnKeys = {}, lexemes = {};
+    for (const [ref, v] of Object.entries(ix || {})) {
+        keys[ref] = v.tokens.filter((t) => t[2]).map((t) => t[0]);
+        fnKeys[ref] = v.tokens.filter((t) => !t[2]).map((t) => t[0]);
+        lexemes[ref] = v.tokens.filter((t) => t[2]).map((t) => t[1]);
+    }
+    return { keys, fnKeys, lexemes };
+}
+
+/** Strong's number -> the book's source word keys with it, in order (the content words of the part
+ *  index, the same for every edition; a key joined with "+" is split into its words). align.lexeme_keys */
 export async function lexemeKeys(files, book) {
-    const lexemes = await files.json('compact-alignments', `_index/${book}_lexemes.json`);
-    const keys = await files.json('compact-alignments', `_index/${book}_keys.json`);
+    const { keys, lexemes } = await sourceWords(files, book);
     const out = new Map();
     for (const [ref, lx] of Object.entries(lexemes)) {
         const ks = keys[ref] || [];
@@ -126,9 +166,10 @@ export async function lexemeKeys(files, book) {
 
 async function load(files, edition, book, fileHash) {
     const iso = edition.iso;
-    const lexemes = await files.json('compact-alignments', `_index/${book}_lexemes.json`);
-    const refs = Object.keys(lexemes);
-    const keys = await files.json('compact-alignments', `_index/${book}_keys.json`);
+    const ix = await partIndex(files, book);
+    if (ix === null) return new Alignment('none', null, null);
+    const refs = Object.keys(ix);
+    const { keys, fnKeys } = await sourceWords(files, book);
     const vmap = await verseMap(files, edition);
 
     let main = null, fn = null, kind = 'none', layer = null, path = null;
@@ -142,30 +183,50 @@ async function load(files, edition, book, fileHash) {
             else { fn = meta.fn; kind = 'full'; }
         }
     }
-    if (main === null && edition.compact_edition) {
+    // an edition keyed to another source index (a New Testament aligned to the Hebrew NT, manifest
+    // `index` "_index-heb_scg") has other source words than the plans: not used
+    if (main === null && edition.compact_edition && (edition.index ?? '_index') === '_index') {
         layer = edition.compact_edition;
         path = `${iso[0]}/${iso}/${layer}/${book}_${fileHash}.json`;
-        main = await files.json('compact-alignments', path);
+        main = await files.json(PARTS, path);
         kind = 'compact';
     }
     if (main === null) return new Alignment('none', null, null);
 
-    const fnKeys = fn ? await files.json('compact-alignments', `_index/${book}_fn_keys.json`) : {};
     const al = new Alignment(kind, layer, path);
-    const add = (keyList, ordinal, target, pos) => {
-        if (ordinal >= keyList.length) return;
-        for (const k of keyList[ordinal].split('+')) {
+    const addKey = (key, target, pos, links = al.links) => {
+        for (const k of key.split('+')) {
             if (!k) continue;
-            let hit = al.links.get(k);
-            if (!hit) { hit = [target, new Set()]; al.links.set(k, hit); }
+            let hit = links.get(k);
+            if (!hit) { hit = [target, new Set()]; links.set(k, hit); }
             for (const p of pos) hit[1].add(p);
         }
     };
+    const add = (keyList, ordinal, target, pos) => {
+        if (ordinal < keyList.length) addKey(keyList[ordinal], target, pos);
+    };
+    if (kind === 'compact') {
+        refs.forEach((ref, i) => {
+            const target = refToCv(vmap[ref] ?? ref);
+            if (target === null || i >= main.length) return;
+            const { tokens, unit_token: unitToken } = ix[ref];
+            for (const entry of pySplit(main[i])) {
+                const [o, span] = entry.includes(':') ? splitOnce(entry, ':') : [entry, ''];
+                if (!/^\d+$/.test(o) || +o >= unitToken.length) continue;
+                const [key, , content, carrier] = tokens[unitToken[+o]];
+                if (!content) continue;                    // function words: compact's word view has none
+                const pos = parseSpan(span);
+                addKey(key, target, pos);
+                if (+o === carrier) addKey(key, target, pos, al.stemLinks);
+            }
+        });
+        return al;
+    }
     refs.forEach((ref, i) => {
         const target = refToCv(vmap[ref] ?? ref);
         if (target === null) return;
         const ck = keys[ref] || [];
-        const fk = fn ? fnKeys[ref] || [] : [];
+        const fk = fnKeys[ref] || [];
         const strings = [[main[i], ck], ...(fn ? [[fn[i], fk]] : [])];
         for (const [s, klist] of strings) {
             for (const entry of pySplit(s)) {

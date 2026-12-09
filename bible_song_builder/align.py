@@ -2,9 +2,12 @@
 
 Preferred: the hand-made full alignment (bcv-commons/full-alignments-manual, layer
 ``eng_BSB+manual+bsb-tables``), which links every source token, function words included,
-and names the words the editor supplied (``+``). Fallback: the compact statistical
-alignment (content words only). If the edition's text has no file under its fingerprint,
-there is no alignment and the caller breaks at verse ends only.
+and names the words the editor supplied (``+``). Fallback: the statistical alignment of
+bcv-commons/part-alignments, which links word PARTS (stem, ending, prefix ...); its links are
+folded onto whole words here, each word taking the target words of all its parts (the
+README's ``fold`` rule, which gives compact-alignments' word view; kind "compact"). If the
+edition's text has no file under its fingerprint, there is no alignment and the caller
+breaks at verse ends only.
 
 Arrays are keyed by SPINE verse (WLC / Nestle 1904 numbering); target positions are in the
 EDITION verse the verse map gives (spine PSA 3:2 = English PSA 3:1).
@@ -12,8 +15,11 @@ EDITION verse the verse map gives (spine PSA 3:2 = English PSA 3:1).
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 from . import fetch
+
+PARTS = "part-alignments"
 
 
 @dataclass
@@ -25,6 +31,22 @@ class Alignment:
     chapters_off: set[int] = field(default_factory=set)
     # MACULA key -> (edition (chapter, verse), set of target token positions)
     links: dict[str, tuple[tuple[int, int], set[int]]] = field(default_factory=dict)
+    # part-alignments only: the same, from the parts that carry each word's meaning (fold_rule "stem")
+    stem_links: dict[str, tuple[tuple[int, int], set[int]]] = field(default_factory=dict)
+    fold_links: dict[str, tuple[tuple[int, int], set[int]]] | None = None
+    fold_rule: str = "fold"
+
+    def use_fold_rule(self, rule: str) -> None:
+        """layout.toml [alignment] fold_rule: "stem" keeps the carrying parts' links only."""
+        if rule not in ("stem", "fold"):
+            raise ValueError(f"layout.toml [alignment] fold_rule: {rule!r} (stem or fold)")
+        if rule == self.fold_rule:
+            return
+        if rule == "stem" and self.kind == "compact":
+            self.fold_links, self.links = self.links, self.stem_links
+        elif rule == "fold" and self.fold_links is not None:
+            self.links = self.fold_links
+        self.fold_rule = rule
 
     def positions(self, key: str) -> tuple[tuple[int, int], set[int]] | None:
         hit = self.links.get(key)
@@ -57,7 +79,7 @@ def _ref_to_cv(ref: str) -> tuple[int, int] | None:
 def verse_map(edition: str) -> dict[str, str]:
     """Spine ref -> edition ref, for every verse whose numbering differs."""
     name = fetch.pins()["editions"][edition]["verse_map"]
-    return fetch.hf_json("compact-alignments", f"_index/{name}")["map"]
+    return fetch.hf_json(PARTS, f"_index/{name}")["map"]
 
 
 def spine_chapters(vmap: dict[str, str], book: str, chapter: int) -> list[int]:
@@ -81,11 +103,13 @@ def spine_to_edition(vmap: dict[str, str], book: str, cv: tuple[int, int]) -> tu
 
 def published_fingerprints(edition: str, book: str) -> tuple[str, dict[int, str]] | None:
     """The aligned text's book hash and 5-hex chapter fingerprints, from the edition's
-    ``_fingerprints.txt`` in compact-alignments-meta (the latest aligned version)."""
+    ``_fingerprints.txt`` in part-alignments (the latest aligned version)."""
     ed = fetch.pins()["editions"][edition]
     iso = ed["iso"]
+    if not ed.get("compact_edition"):
+        return None
     try:
-        txt = fetch.hf("compact-alignments-meta", f"{iso[0]}/{iso}/{ed['compact_edition']}/_fingerprints.txt")
+        txt = fetch.hf(PARTS, f"{iso[0]}/{iso}/{ed['compact_edition']}/_fingerprints.txt")
     except fetch.NotFound:
         return None
     for line in txt.read_text(encoding="utf-8").splitlines():
@@ -108,6 +132,14 @@ def load(edition: str, book: str, file_hash: str, chapter_fps: dict[int, str] | 
     aligned version is used for the chapters whose chapter fingerprint matches ours, and the
     others are marked ``chapters_off`` (compact-alignments README, "Client rule"). ``partial``
     (BookText.partial: only some chapters): the book's fingerprint is not looked up first."""
+    from . import config
+    al = _load_text(edition, book, file_hash, chapter_fps, partial)
+    al.use_fold_rule(config.layout(edition).get("alignment", {}).get("fold_rule", "stem"))
+    return al
+
+
+def _load_text(edition: str, book: str, file_hash: str, chapter_fps: dict[int, str] | None,
+               partial: bool) -> Alignment:
     al = None if partial and chapter_fps else _load(edition, book, file_hash)
     if al is not None and (al.kind != "none" or not chapter_fps):
         return al
@@ -117,17 +149,43 @@ def load(edition: str, book: str, file_hash: str, chapter_fps: dict[int, str] | 
     al = _load(edition, book, pub[0])
     al.chapters_off = {c for c, fp in chapter_fps.items() if pub[1].get(c) != fp[:5]}
     if al.chapters_off:
-        off = {k for k, (cv, _) in al.links.items() if cv[0] in al.chapters_off}
-        for k in off:
-            del al.links[k]
+        for links in (al.links, al.stem_links):
+            for k in [k for k, (cv, _) in links.items() if cv[0] in al.chapters_off]:
+                del links[k]
     return al
 
 
+@lru_cache(maxsize=4)
+def part_index(book: str) -> dict[str, dict]:
+    """Per spine verse: ``tokens`` [[key, lexeme, content, carrier], ...] (the source words) and
+    ``unit_token`` [token, ...] (the word each part belongs to; a link's srcOrd indexes it)."""
+    try:
+        return fetch.hf_json(PARTS, f"_index/{book}.json")
+    except fetch.NotFound:
+        pass
+    # until the pin reaches anaf's two-file index (2026-12-10): the one-file index of before
+    old = fetch.hf_json(PARTS, f"_index/{book}_parts.json")
+    return {ref: {"tokens": v["tokens"], "unit_token": [u[3] for u in v["units"]]} for ref, v in old.items()}
+
+
+@lru_cache(maxsize=4)
+def source_words(book: str) -> tuple[dict[str, list[str]], dict[str, list[str]], dict[str, list[str]]]:
+    """compact-alignments' ``_index`` from the part index: per verse the content words' keys (a
+    compact srcOrd indexes it), the function words' keys (fnOrd) and the content words' lexemes.
+    The full layers and imported alignments count source words this way."""
+    keys, fn_keys, lexemes = {}, {}, {}
+    for ref, v in part_index(book).items():
+        t = v["tokens"]
+        keys[ref] = [x[0] for x in t if x[2]]
+        fn_keys[ref] = [x[0] for x in t if not x[2]]
+        lexemes[ref] = [x[1] for x in t if x[2]]
+    return keys, fn_keys, lexemes
+
+
 def lexeme_keys(book: str) -> dict[int, list[str]]:
-    """Strong's number -> the book's source word keys with it, in order (compact-alignments
-    ``_index``, the same for every edition: a key joined with ``+`` is split into its words)."""
-    lexemes = fetch.hf_json("compact-alignments", f"_index/{book}_lexemes.json")
-    keys = fetch.hf_json("compact-alignments", f"_index/{book}_keys.json")
+    """Strong's number -> the book's source word keys with it, in order (the content words of the
+    part index, the same for every edition: a key joined with ``+`` is split into its words)."""
+    keys, _, lexemes = source_words(book)
     out: dict[int, list[str]] = {}
     for ref, lx in lexemes.items():
         for k, s in zip(keys.get(ref, []), lx):
@@ -139,9 +197,9 @@ def lexeme_keys(book: str) -> dict[int, list[str]]:
 def _load(edition: str, book: str, file_hash: str) -> Alignment:
     ed = fetch.pins()["editions"][edition]
     iso = ed["iso"]
-    lexemes = fetch.hf_json("compact-alignments", f"_index/{book}_lexemes.json")
-    refs = list(lexemes)
-    keys = fetch.hf_json("compact-alignments", f"_index/{book}_keys.json")
+    ix = part_index(book)
+    refs = list(ix)
+    keys, fn_keys, _ = source_words(book)
     vmap = verse_map(edition)
 
     main = fn = None
@@ -156,19 +214,40 @@ def _load(edition: str, book: str, file_hash: str) -> Alignment:
             kind = "full"
         except fetch.NotFound:
             main = None
-    if main is None and ed.get("compact_edition"):
+    # an edition keyed to another source index (a New Testament aligned to the Hebrew NT,
+    # manifest `index` "_index-heb_scg") has other source words than the plans: not used
+    if main is None and ed.get("compact_edition") and ed.get("index", "_index") == "_index":
         layer = ed["compact_edition"]
         path = f"{iso[0]}/{iso}/{layer}/{book}_{file_hash}.json"
         try:
-            main = fetch.hf_json("compact-alignments", path)
+            main = fetch.hf_json(PARTS, path)
             kind = "compact"
         except fetch.NotFound:
             main = None
     if main is None:
         return Alignment("none", None, None)
 
-    fn_keys = fetch.hf_json("compact-alignments", f"_index/{book}_fn_keys.json") if fn else {}
     al = Alignment(kind, layer, path)
+    if kind == "compact":
+        for i, ref in enumerate(refs):
+            target = _ref_to_cv(vmap.get(ref, ref))
+            if target is None or i >= len(main):
+                continue
+            tokens, unit_token = ix[ref]["tokens"], ix[ref]["unit_token"]
+            for entry in main[i].split():
+                o, _, span = entry.partition(":")
+                if not o.isdigit() or int(o) >= len(unit_token):
+                    continue
+                key, _, content, carrier = tokens[unit_token[int(o)]]
+                if not content:
+                    continue                       # function words: compact's word view has none
+                pos = parse_span(span)
+                for k in key.split("+"):
+                    if k:
+                        al.links.setdefault(k, (target, set()))[1].update(pos)
+                        if int(o) == carrier:
+                            al.stem_links.setdefault(k, (target, set()))[1].update(pos)
+        return al
 
     def add(key_list: list[str], ordinal: int, target: tuple[int, int], pos: list[int]) -> None:
         if ordinal >= len(key_list):
@@ -182,7 +261,7 @@ def _load(edition: str, book: str, file_hash: str) -> Alignment:
         if target is None:
             continue
         ck = keys.get(ref, [])
-        fk = fn_keys.get(ref, []) if fn else []
+        fk = fn_keys.get(ref, [])
         strings = [(main[i], ck, "c")] + ([(fn[i], fk, "f")] if fn else [])
         for s, klist, side in strings:
             for entry in s.split():

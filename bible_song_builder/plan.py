@@ -174,7 +174,7 @@ def build(book: str) -> tuple[dict, dict[int, dict]]:
             *structure.COMMENTARY_DATASETS, *(["passage-mood-spans-model"] if span_rows or readings else [])]
     breaks, break_credits = break_candidates(book, rows)
     if breaks:
-        used.append("compact-alignments")           # the editions' verse maps
+        used.append("part-alignments")              # the editions' verse maps
     infos = cast.gather(rows, facts)
     speakers = {sid: {"voice": cast.rule_voice(infos.get(sid) or cast.SpeakerInfo())[0], **refs}
                 for sid, refs in cast.speaker_refs(rows).items()}

@@ -17,5 +17,5 @@
 export { Config } from './config.js';
 export { ConfigError } from './util.js';
 export { bookText, loadBookText, usjLayout } from './edition.js';
-export { Alignment, lexemeKeys, loadAlignment, verseMap, spineChapters, spineToEdition } from './align.js';
+export { Alignment, lexemeKeys, loadAlignment, partIndex, sourceWords, verseMap, spineChapters, spineToEdition } from './align.js';
 export { chapterPlan, prepareBook, projectChapter, chapterFiles, bookFiles, chapters, withDefaults, VERSION } from './project.js';

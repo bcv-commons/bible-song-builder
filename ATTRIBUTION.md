@@ -11,8 +11,7 @@ built with.
 | Setting; refrains, acrostics, couplet halves, psalm headings | bcv-commons/passage-facts v0.3.3 | CC BY-SA 4.0 | `pins.json` |
 | Stanza breaks (episode, participant, setting) | bcv-commons/clause-connectives v0.1, bcv-commons/clause-columns v1.2 | CC BY-SA 4.0 | `pins.json` |
 | The join | bcv-commons/full-alignments-manual v1.1, layer `eng_BSB+manual+bsb-tables` (the BSB translation tables) | CC0 | `pins.json` |
-| Indexes, verse map | bcv-commons/compact-alignments `_index/` | CC0 | `pins.json` |
-| Chapter fingerprints | bcv-commons/compact-alignments-meta `_fingerprints.txt` | CC0 | `pins.json` |
+| Source word index, verse maps, chapter fingerprints; every other edition's links (word parts, folded onto words) | bcv-commons/part-alignments (anaf, on bcv-commons/word-parts v1.1) | CC BY 4.0 | `pins.json` |
 | Psalm headings, delivery notes (chapter moods) | bcv-commons/passage-facts v0.3.3 (`fm.ps.*`, `delivery`: Glyssen, CC BY 4.0 + MIT) | CC BY-SA 4.0 | `pins.json` |
 | Psalm types (chapter moods) | Tyndale Open Study Notes (Tyndale House Publishers, 2022), via passage-facts `fm.gn.*`: a type code per psalm, no text | CC BY-SA 4.0 | `pins.json` |
 | Psalm purposes (chapter moods) | Psalms: Layer by Layer, Scriptura (https://psalms.scriptura.org), via passage-facts `fm.pu.*`: codes and verse ranges only | CC BY 4.0 | `pins.json` |

@@ -167,6 +167,12 @@ def _pull_start(v: Verse, t: int, lo: int, own, rule: tuple, ends: set, commas: 
     return at
 
 
+def _joined(v, t: int, joiners: set[str]) -> bool:
+    """Token t is a later piece of the word before it: only joining marks stand between them."""
+    gap = v.text[v.spans[t - 1][1]:v.spans[t][0]]
+    return bool(gap) and all(c in joiners for c in gap)
+
+
 def _speech_colon(v: Verse, s: int, lo: int, own, colons: set) -> int | None:
     """The token after a speech-introducing colon (layout.toml [text] speech_intro_punctuation) in the
     run of unlinked words before token ``s`` (after token ``lo``), the nearest to ``s``; None if
@@ -412,6 +418,7 @@ def build_lines(bt: BookText, chapter: int, rows: list[dict], al: Alignment,
     ends = set(text_cfg.get("clause_end_punctuation", "")) or CLAUSE_END
     commas = set(text_cfg.get("comma_punctuation", "")) or COMMAS
     colons = set(text_cfg.get("speech_intro_punctuation", ""))
+    joiners = set(text_cfg.get("word_joiners", ""))
     verses = bt.chapter_verses(chapter)
     # break candidates per edition verse: token -> the first clause row (source order) breaking there
     breaks: dict[tuple[int, int], dict[int, dict]] = {}
@@ -503,6 +510,18 @@ def build_lines(bt: BookText, chapter: int, rows: list[dict], al: Alignment,
                     new.insert(0, 0)
                     moved[0] = 0
                 starts = new
+            if joiners:                        # a line starts where its word starts: not "daughters- | in-law"
+                whole: list[int] = []
+                for t in starts:
+                    s = t
+                    while s > 0 and _joined(v, s, joiners):
+                        s -= 1
+                    if whole and s <= whole[-1]:
+                        continue               # the word began on the line before: no line of its own
+                    whole.append(s)
+                    if s != t:
+                        moved[s] = moved.get(t, t)
+                starts = whole
             prev_row = None
             first = len(lines)
             for t, piece in _slice(v, starts, opening):

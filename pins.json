@@ -37,18 +37,27 @@
       "revision": "b305c7b49e02ab911f264c8e6537f115b0f930ca",
       "licence": "CC BY 4.0 (BSB tables layer: CC0)"
     },
+    "part-alignments": {
+      "repo": "bcv-commons/part-alignments",
+      "tag": null,
+      "revision": "ba87e308bbcb58e8a51f563c9b6faa933e939156",
+      "licence": "CC BY 4.0",
+      "credit": "bcv-commons/part-alignments (anaf, on bcv-commons/word-parts v1.1)",
+      "_use": "the source word index (_index/<BOOK>.json), every edition's links, verse maps, _fingerprints.txt, manifest.json"
+    },
     "compact-alignments": {
       "repo": "bcv-commons/compact-alignments",
       "tag": null,
       "revision": "115830822e155b5cce71f902481aa9092fa9670e",
-      "licence": "CC0 1.0"
+      "licence": "CC0 1.0",
+      "_use": "not read by this library since 0.5.0 (part-alignments replaces it; frozen 2026-11-23); kept for clients that still read it"
     },
     "compact-alignments-meta": {
       "repo": "bcv-commons/compact-alignments-meta",
       "tag": null,
       "revision": "96d0a2295d1729c589ac6df67b56d0e88e4defe8",
       "licence": "CC0 1.0",
-      "_use": "_fingerprints.txt: the aligned text's chapter fingerprints"
+      "_use": "not read by this library since 0.5.0 (part-alignments replaces it; frozen 2026-11-23); kept for clients that still read it"
     },
     "passage-moods-model": {
       "repo": "bcv-commons/passage-moods-model",

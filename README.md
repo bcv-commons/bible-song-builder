@@ -76,7 +76,7 @@ carries a `pointer` to that place (`{book, verse, spine, keys, strong}`: the edi
 Hebrew/Greek word keys and their Strong's numbers), and the notes say "Named in another chapter: the women at RUT
 4:14 (H802)". A client with only the chapter can fetch the pointer's whole chapter and pass both to `bookText`: the
 song is then the whole book's.
-With only some chapters, the alignment is found per chapter (compact alignments): pass `partial: true` to
+With only some chapters, the alignment is found per chapter (part-alignments): pass `partial: true` to
 `bookText` and `{partial: bt.partial}` to `loadAlignment`, and the book's own alignment file (which a partial
 text never has) is not asked for.
 [`js/sample/client.mjs`](js/sample/client.mjs) shows the calls; [`js/src/index.js`](js/src/index.js) lists them.
@@ -106,17 +106,25 @@ identical: `make test-js` builds `examples/` with it byte for byte. It uses the 
 | Stanza breaks | `bcv-commons/clause-connectives` v0.1, `bcv-commons/clause-columns` v1.2 | where a long stanza is split |
 | Lyric text | the BSB's own release (BSB-publishing/bsb2usfm, `BSB_usj.zip`, pinned by tag and sha256); read with the vendored `tools/verse-text` 2.0.0 | the words |
 | The join | `bcv-commons/full-alignments-manual` v1.1, layer `eng_BSB+manual+bsb-tables` | which BSB token each Hebrew/Greek word (MACULA key) is rendered by |
+| The join, other editions; source word index, verse maps | `bcv-commons/part-alignments` (CC BY 4.0) | which token of the edition each Hebrew/Greek word part is linked to; the source words of each verse; each edition's verse numbering and chapter fingerprints |
 
 The join uses the **full** BSB alignment, the publisher's own interlinear tables. It links every source
 token, function words included, plus the words the editor supplied. Clause-line `words` are MACULA keys;
-`_index/<BOOK>_keys.json` / `_fn_keys.json` of compact-alignments turn each `srcOrd` / `fnOrd` back into
-a key. Spans are keyed by spine verse and read from the BSB verse the pinned verse map gives (Psalm titles
-and the like). If no full layer exists, the compact alignment (content words only) is used. If neither
-exists for the text, lines break at verse ends.
+the source word index of `bcv-commons/part-alignments` (`_index/<BOOK>.json`: its content words in order
+for `srcOrd`, its function words for `fnOrd`) turns each back into a key. Spans are keyed by spine verse and
+read from the BSB verse the pinned verse map gives (Psalm titles and the like).
+
+Every other edition is joined by its statistical alignment in `bcv-commons/part-alignments` (CC BY 4.0),
+which links word PARTS: a Greek stem and its ending, a Hebrew verb's prefix and stem. A word takes the links
+of the part that carries its meaning (`layout.toml [alignment] fold_rule = "stem"`), or of all its parts
+(`"fold"`, compact-alignments' word view). Against the BSB's hand-made alignment, "stem" is as precise as
+compact-alignments was. Only content words are used, as before (kind `compact`). An edition whose New
+Testament is aligned to a Hebrew New Testament (manifest `index` other than `_index`) has other source words
+than the plans and is not used. If no alignment exists for the text, lines break at verse ends.
 
 The book's text fingerprint has to match the alignment file name. If it doesn't, the latest aligned
 version is used for the chapters whose chapter fingerprint matches ours (`_fingerprints.txt` in
-compact-alignments-meta), and the other chapters break at verse ends. Nothing is aligned to text it
+part-alignments), and the other chapters break at verse ends. Nothing is aligned to text it
 wasn't built on.
 
 ## The rules
@@ -366,7 +374,7 @@ the datasets. `config/profiles.toml` `family_tag` sets the tag's form.
 
 The notes also name each mood in the edition's own words: its most common rendering in the book of the mood's
 Hebrew or Greek noun ("tsarah צָרָה (md.tsarah) “trouble”" in the BSB Psalms; a Spanish edition gives its Spanish
-word). The edition's words come through its alignment and the lexeme index of compact-alignments, so no
+word). The edition's words come through its alignment and the source word index of part-alignments, so no
 translation file is needed. Psalm heading terms are named the same way where the edition's alignment covers the
 title; the BSB's does not yet, so they keep their English gloss.
 

@@ -29,12 +29,13 @@ def credits(bp: dict, ed: str, al: align.Alignment) -> list[str]:
         "CC BY-SA 4.0 (bcv-commons; MACULA, Clear Bible / Biblica, CC BY 4.0; "
         "MAM, unfoldingWord ULT, UBS dictionaries, CC BY-SA 4.0).",
     ]
+    parts = f"bcv-commons/part-alignments @{hf['part-alignments']['revision'][:10]}"
     if al.kind == "full":
         out.append(f"Alignment: bcv-commons/full-alignments-manual {hf['full-alignments-manual']['tag']}, "
-                   f"layer {al.layer} (BSB translation tables, CC0).")
+                   f"layer {al.layer} (BSB translation tables, CC0), on the source word index of {parts} (CC BY 4.0).")
     elif al.kind == "compact":
-        out.append(f"Alignment: bcv-commons/compact-alignments @{hf['compact-alignments']['revision'][:10]}, "
-                   f"{al.layer}, CC0.")
+        out.append(f"Alignment: {parts}, {al.layer}, word parts folded onto words, CC BY 4.0 "
+                   "(anaf, on bcv-commons/word-parts).")
     else:
         out.append("Alignment: none for this text; lines break at verse ends only.")
     return out

@@ -126,6 +126,31 @@ class TestCompact(unittest.TestCase):
         self.assertIn("\nwhen the judges ruled,\nthere was a famine in the land.\n", res["lyrics"])
 
 
+    def test_part_fold(self):
+        """part-alignments links word parts; a word takes the links of its carrying part ("stem",
+        the default) or of all its parts ("fold"). The compact word index (content words' keys,
+        function words' keys, lexemes) comes from the part index."""
+        from bible_song_builder import align, fetch
+        ed = fetch.pins()["editions"]["BSB"]
+        layer = ed["full_layer"]
+        ed["full_layer"] = None
+        try:
+            bt = edition.load_book("BSB", "RUT")
+            al = align.load("BSB", "RUT", bt.file_hash, bt.chapter_fingerprints)
+        finally:
+            ed["full_layer"] = layer
+        self.assertEqual((al.kind, al.links is al.stem_links), ("compact", True))
+        al.use_fold_rule("fold")
+        fold = al.links
+        self.assertTrue(all(k in fold and al.stem_links[k][1] <= fold[k][1] for k in al.stem_links))
+        self.assertTrue(any(al.stem_links.get(k, (None, set()))[1] != v[1] for k, v in fold.items()))
+        keys, fn_keys, lexemes = align.source_words("RUT")
+        self.assertEqual(len(keys["RUT 1:1"]), len(lexemes["RUT 1:1"]))
+        self.assertTrue(fn_keys["RUT 1:1"])          # ו, the article, prepositions
+        with self.assertRaises(ValueError):
+            al.use_fold_rule("whole")
+
+
 class TestCast(unittest.TestCase):
     def test_rules(self):
         def info(lemma, name="", members=False, quotes=0, divine=0):

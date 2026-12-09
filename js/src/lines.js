@@ -111,6 +111,12 @@ function pullStart(v, t, lo, own, rule, ends, commas) {
     return at;
 }
 
+/** Token t is a later piece of the word before it: only joining marks stand between them (lines._joined) */
+function joined(v, t, joiners) {
+    const gap = v.text.slice(v.spans[t - 1][1], v.spans[t][0]);
+    return gap.length > 0 && [...gap].every((c) => joiners.has(c));
+}
+
 /** The token after a speech-introducing colon (layout.toml [text] speech_intro_punctuation) in the run
  *  of unlinked words before token s (after lo), the nearest to s; null if none (lines._speech_colon) */
 function speechColon(v, s, lo, own, colons) {
@@ -326,6 +332,7 @@ export function buildLines(cfg, bt, chapter, rows, al, speakers, vmapCv, { minTo
     const ownCommas = new Set(textCfg.comma_punctuation || '');
     const commas = ownCommas.size ? ownCommas : COMMAS;
     const colons = new Set(textCfg.speech_intro_punctuation || '');
+    const joiners = new Set(textCfg.word_joiners || '');
     const verses = bt.chapterVerses(chapter);
     const breaks = new Map(), owner = new Map(), verseRows = new Map();
     const paraEnds = [];
@@ -420,6 +427,17 @@ export function buildLines(cfg, bt, chapter, rows, al, speakers, vmapCv, { minTo
                     moved.set(0, 0);
                 }
                 starts = next;
+            }
+            if (joiners.size) {                // a line starts where its word starts: not "daughters- | in-law"
+                const whole = [];
+                for (const t of starts) {
+                    let s = t;
+                    while (s > 0 && joined(v, s, joiners)) s--;
+                    if (whole.length && s <= whole[whole.length - 1]) continue;   // the word began on the line before
+                    whole.push(s);
+                    if (s !== t) moved.set(s, moved.has(t) ? moved.get(t) : t);
+                }
+                starts = whole;
             }
             let prevRow = null;
             const first = lines.length;

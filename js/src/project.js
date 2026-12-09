@@ -10,7 +10,7 @@ import { chapterMarks, settingVerses } from './textforms.js';
 import * as partsJs from './parts.js';
 import { cvC, cvKey, fmtCv, pyLen, removePrefix, sortedNums } from './util.js';
 
-export const VERSION = '0.4.10';
+export const VERSION = '0.5.0';
 const PLAN_SCHEMA_MAJOR = '1';
 
 /** What half 2 reads for edition chapter c: the plans of the spine chapters spineChapters names
@@ -57,6 +57,7 @@ export function withDefaults(cfg, edition, args = {}) {
 export function prepareBook({ cfg, edition, book, bt, al, bookPlan, vmap, lexemes = null, args = {} }) {
     if (String(bookPlan.schema).split('.')[0] !== PLAN_SCHEMA_MAJOR) throw new Error(`plan schema ${bookPlan.schema}, this code reads ${PLAN_SCHEMA_MAJOR}.x`);
     args = withDefaults(cfg, edition, args);
+    al.useFoldRule((cfg.layout(edition.name).alignment || {}).fold_rule ?? 'stem');
     const profile = profileFor(cfg, edition, book, args.profile, args.lead);
     const toEd = (cv) => spineToEdition(vmap, book, cv);
     return {
@@ -82,11 +83,13 @@ function credits(ctx) {
         + 'CC BY-SA 4.0 (bcv-commons; MACULA, Clear Bible / Biblica, CC BY 4.0; '
         + 'MAM, unfoldingWord ULT, UBS dictionaries, CC BY-SA 4.0).',
     ];
+    const parts = `bcv-commons/part-alignments @${hf['part-alignments'].revision.slice(0, 10)}`;
     if (al.kind === 'full') {
         out.push(`Alignment: bcv-commons/full-alignments-manual ${hf['full-alignments-manual'].tag}, `
-            + `layer ${al.layer} (BSB translation tables, CC0).`);
+            + `layer ${al.layer} (BSB translation tables, CC0), on the source word index of ${parts} (CC BY 4.0).`);
     } else if (al.kind === 'compact') {
-        out.push(`Alignment: bcv-commons/compact-alignments @${hf['compact-alignments'].revision.slice(0, 10)}, ${al.layer}, CC0.`);
+        out.push(`Alignment: ${parts}, ${al.layer}, word parts folded onto words, CC BY 4.0 `
+            + '(anaf, on bcv-commons/word-parts).');
     } else {
         out.push('Alignment: none for this text; lines break at verse ends only.');
     }

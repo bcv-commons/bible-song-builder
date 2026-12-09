@@ -52,6 +52,12 @@ single_quote_marks = "‘’‚‛'"
 drop_brackets = true
 brackets = "()[]{}"
 
+# Marks that join the pieces of one word: a line never starts after one of them, so
+# "daughters-in-law" and French "l’Évangile" are not cut ("daughters- | in-law"). The tokenizer
+# cuts words at these marks, and an alignment may link a source word to a later piece. Only these
+# marks count: in a language written without spaces, pieces with nothing between them stay apart.
+word_joiners = "-‐‑’'"
+
 # For "list": the marks that belong to the start of the next line (opening quotes and brackets,
 # Spanish ¿ ¡, dashes).
 line_start_punctuation = "“‘\"'([{«‹¿¡—–-"
@@ -68,6 +74,21 @@ song_quotes = ["qt.song", "qt.song_speech"]       # a song in a speech
 # Poetic lines: the Masoretic layout, Nestle 1904's printed lines, and how two translations
 # (ULT, BSB) indent the text. An edition can drop "fm.tr.poetry" if it should not lean on them.
 poetic_forms = ["fm.ms.lines", "fm.ed.lines", "fm.ed.qlines", "fm.ed.block", "fm.tr.poetry"]
+
+
+[alignment]
+# How an edition's part-alignments links (bcv-commons/part-alignments: links per word PART, such
+# as stem, ending, prefix) become links of whole words:
+#   "stem"  a word takes only the links of the part that carries its meaning (its stem). The
+#           default: against the BSB's hand-made alignment it is as precise as compact-alignments
+#           was (content words, RUT JHN GEN PSA ROM: precision 0.88-0.93), and a wrong link moves
+#           a line start.
+#   "fold"  a word takes the links of all its parts (the dataset's own fold, = compact-alignments):
+#           more links found (recall +4 to +9 points) but less precise (0.82-0.87), as an ending's
+#           link often takes in a small word next to it ("of", "the").
+# An edition aligned on whole words ("grain": "word") gives the same with either. The hand-made
+# full alignment (the BSB) is not affected.
+fold_rule = "stem"
 
 
 [lines]
