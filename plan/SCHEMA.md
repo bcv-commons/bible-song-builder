@@ -1,4 +1,4 @@
-# Song plan format, schema 1.1
+# Song plan format, schema 1.2
 
 A song plan is half 1 of bible-song-builder: what the Hebrew/Greek says about how a chapter is sung, keyed to the
 source and to no edition. Half 2 (the projection, `bible_song_builder/__main__.py`, later the JavaScript library)
@@ -17,6 +17,7 @@ readers may ignore; MAJOR grows when a field is removed or changes meaning.
 |---|---|
 | 1.0 | First version (phase 2) |
 | 1.1 | `readings` (book) and `mood_spans` (chapter): passage-mood-spans-model (bible-song-builder 0.4.0) |
+| 1.2 | `breaks` (chapter) and `editions` (book): break candidates from hand-laid-out editions (bible-song-builder 0.4.6) |
 
 ## Keys and numbering
 
@@ -60,6 +61,7 @@ one map. A verse map can move a verse into another chapter, so those chapters ar
 | `readings` | [object] | the chapter readings of passage-mood-spans-model, both passes (below; model output, no human check) |
 | `speakers` | object | speaker_id → speaker (below), in the order the speakers first occur |
 | `sources` | object | passage-facts `sources.tsv` id → the credit it asks for, for the scholarly sources a mood can name (`tyndale`, `scriptura`) |
+| `editions` | object | edition → `{text, repo, tag, licence}`: the editions whose layout gave the `breaks`, for the credits |
 
 **A chapter mood:** where the source gives a chapter a reason for its own style (`moods.py`: a heading term, a song
 in narrative, the psalm's type or purpose, the commentators, the delivery).
@@ -99,6 +101,7 @@ where they are first named, also in another book). Ties go to the earlier one. K
 | `mood_facts` | [object] | passage-facts `mood` facts (`md.*`) covering a verse of this chapter |
 | `model_moods` | [object] | passage-moods-model rows covering a verse of this chapter (model output, no human check) |
 | `mood_spans` | [object] | passage-mood-spans-model spans of this chapter, both passes (below; model output, no human check) |
+| `breaks` | [object] | break candidates: where a hand-laid-out edition marks a new section, keyed to the source (below) |
 
 **A row** is one clause line of hebrew-clause-lines / greek-nt-clause-lines, trimmed to what half 2 reads. Fields
 that are empty, false or zero are left out, except the first four.
@@ -144,11 +147,32 @@ the rows holding them), `verses` (runs), `unit` (the quotation id where the span
 (words of the span). Spans nest: a speech and the shorter spans inside it. Half 2 takes, per line and pass, the
 shortest span over the line (`moods.toml [mood_spans]`). Both lists are empty when `[mood_spans] use` is false.
 
+**A break candidate** is a place where a client may cut a long chapter into several songs: the verse
+before which an edition of `layout.toml [break_candidates]` (today the BSB) has a section heading, a stanza gap (a
+blank line in its poetry) or a paragraph start. The edition's verse is mapped to the spine through its verse map, so
+the candidate holds for every edition; the edition's headings' text is not kept.
+
+| Field | Meaning |
+|---|---|
+| `key` | the first word key of the spine verse (of its first clause row): the edition's words start at the word aligned to it |
+| `at` | the spine verse `[chapter, verse]` |
+| `edition` | the edition whose layout it comes from (book file `editions` for the credit) |
+| `verse` | that edition's own verse `[chapter, verse]` |
+| `kinds` | which marks stand there, in the order of `[break_candidates] kinds`: `heading`, `stanza`, `paragraph` |
+
+Sorted by `at`. Candidates at a chapter's first verse are kept (a heading opens most chapters): a client cutting
+inside a chapter skips them. A verse the verse map does not reach (a psalm title) is left out. Plans also hold
+source signals a client can use where an edition gives no candidate: the rows' `para_end` / `para_end_mam`, the
+`signals` (`link: "episode"`) and the `mood_spans`. On the BSB, with a 4,000-character part, every chapter can be
+cut below the limit at headings, stanza gaps, paragraphs and the source's paragraph ends (0.4.6).
+
 ## What is in the plan and what is not
 
-The plan holds only what the Hebrew/Greek data says, and reads only settings that no edition or language can change:
+The plan holds what the Hebrew/Greek data says, plus the break candidates (from the layout of an edition, keyed to
+the source), and reads only settings that no edition or language can change:
 `config/moods.toml` (chapter moods), `config/cast-rules.toml` (rule voices), and `layout.toml [setting]` itself
-(not its language or edition layers) for the "song in narrative" chapter mood, which needs the whole book.
+(not its language or edition layers) for the "song in narrative" chapter mood, which needs the whole book, and
+`layout.toml [break_candidates]` itself for the break candidates.
 
 Everything an edition, a language or a user can set is applied in half 2:
 - every `layout.toml` setting (with its layers): line breaks, refrain and acrostic thresholds, which codes make a
@@ -161,4 +185,4 @@ A change to `moods.toml` or `cast-rules.toml` therefore needs the plans rebuilt 
 ## Licence
 
 Plans are derived from CC BY-SA 4.0 data (the clause lines, passage facts and their UBS sources), so they are
-published under CC BY-SA 4.0. The `pins` and `sources` in each book file give the credits.
+published under CC BY-SA 4.0. The `pins`, `sources` and `editions` in each book file give the credits.

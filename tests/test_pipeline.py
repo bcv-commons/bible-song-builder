@@ -492,6 +492,39 @@ class TestPlan(unittest.TestCase):
         self.assertTrue(all("words" in r for r in cp.rows))
         self.assertIn('"rows"', json_text)
 
+    def test_usj_layout(self):
+        """Paragraphs open with a space before the verse marker in the bsb2usfm USJ; a blank line
+        before a paragraph that continues a verse is no verse break."""
+        v = lambda n: {"type": "verse", "marker": "v", "number": str(n)}       # noqa: E731
+        usj = {"content": [{"type": "chapter", "number": "1"},
+                           {"type": "para", "marker": "s1", "content": ["A Heading"]},
+                           {"type": "para", "marker": "p", "content": [" ", v(1), "In the beginning. ", v(2), "Then."]},
+                           {"type": "para", "marker": "b"},
+                           {"type": "para", "marker": "q1", "content": [" ", v(3), "A line,"]},
+                           {"type": "para", "marker": "b"},
+                           {"type": "para", "marker": "q2", "content": ["its second line."]},
+                           {"type": "para", "marker": "q1", "content": [v(4), "And more."]}]}
+        lay = edition.usj_layout(usj)
+        self.assertEqual(lay["heading_before"], {(1, 1)})
+        self.assertEqual(lay["paragraph_starts"], {(1, 1)})
+        self.assertEqual(lay["stanza_gaps"], {(1, 3)})
+        self.assertEqual(lay["poetry_verses"], {(1, 3), (1, 4)})
+
+    def test_break_candidates(self):
+        """The BSB's headings, stanza gaps and paragraphs, at the spine verse and its first word key."""
+        plan.ensure("RUT")
+        plan.ensure("PSA")
+        bp = plan.load_book("RUT")
+        self.assertEqual(bp["editions"]["BSB"]["text"], "bsb2usfm-usj")
+        rut = {tuple(b["at"]): b for b in plan.load_chapter("RUT", 1).breaks}
+        self.assertEqual(rut[(1, 6)]["kinds"], ["heading", "paragraph"])       # "Ruth's Loyalty to Naomi"
+        self.assertEqual(rut[(1, 6)]["key"], "080010060011")
+        self.assertEqual(rut[(1, 8)]["kinds"], ["paragraph"])
+        psa = {tuple(b["at"]): b for b in plan.load_chapter("PSA", 18).breaks if b["at"][0] == 18}
+        self.assertEqual(psa[(18, 2)]["verse"], [18, 1])                       # spine 18:1 is the title
+        self.assertEqual(psa[(18, 2)]["kinds"], ["heading", "stanza"])
+        self.assertIn((18, 51), psa)                                          # BSB 18:50: its last stanza
+
     def test_spine_chapters(self):
         """An edition chapter reads every spine chapter a verse comes from, also two chapters away
         (the Vulgate and Russian Synodal Psalms: spine PSA 115:1 is their PSA 113:9)."""

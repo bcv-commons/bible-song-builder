@@ -46,6 +46,7 @@ class BookText:
     name: str = ""                                                        # the book's short name (\\toc2)
     titles: dict[tuple[int, int], str] = field(default_factory=dict)       # superscription before this verse
     partial: bool = False                                                 # only some chapters of the book (align.load)
+    stanza_gaps: set[tuple[int, int]] = field(default_factory=set)       # a blank line (stanza gap) stands before this verse
 
     @property
     def file_hash(self) -> str:
@@ -76,12 +77,14 @@ def token_spans(text: str) -> list[tuple[int, int]] | None:
 
 
 def usj_layout(usj: dict) -> dict[str, set[tuple[int, int]]]:
-    """Paragraph starts, headings and poetic verses from the USJ's paragraph markers, as
-    ``book_text`` takes them: {"paragraph_starts", "heading_before", "poetry_verses"}."""
-    out: dict[str, set[tuple[int, int]]] = {"paragraph_starts": set(), "heading_before": set(), "poetry_verses": set()}
+    """Paragraph starts, headings, stanza gaps and poetic verses from the USJ's paragraph markers, as
+    ``book_text`` takes them: {"paragraph_starts", "heading_before", "stanza_gaps", "poetry_verses"}.
+    A stanza gap is a blank line (``\\b``) before a paragraph that opens with this verse."""
+    out: dict[str, set[tuple[int, int]]] = {"paragraph_starts": set(), "heading_before": set(), "stanza_gaps": set(),
+                                            "poetry_verses": set()}
     chapter = 0
     last_verse: tuple[int, int] | None = None
-    pending_heading = False
+    pending_heading = pending_gap = False
     for node in usj["content"]:
         if node.get("type") == "chapter":
             chapter = int(node["number"])
@@ -92,6 +95,9 @@ def usj_layout(usj: dict) -> dict[str, set[tuple[int, int]]]:
         content = node.get("content", []) or []
         if marker.startswith("s") or marker in ("ms", "mr", "d"):
             pending_heading = True
+            continue
+        if marker == "b":
+            pending_gap = True
             continue
         # the bsb2usfm USJ opens each paragraph with a space before its verse marker: [" ", {verse}, ...]
         lead = next((x for x in content if not (isinstance(x, str) and not x.strip())), None)
@@ -104,29 +110,34 @@ def usj_layout(usj: dict) -> dict[str, set[tuple[int, int]]]:
                 out["paragraph_starts"].add(here)
             if pending_heading:
                 out["heading_before"].add(here)
+            if pending_gap:
+                out["stanza_gaps"].add(here)
         if marker.startswith(POETRY_PREFIX):
             for v in ([last_verse] if last_verse and not opens_with_verse else []) + [(chapter, n) for n in verse_nums]:
                 out["poetry_verses"].add(v)
         if verse_nums:
             last_verse = (chapter, verse_nums[-1])
             pending_heading = False
+        if content:
+            pending_gap = False          # a gap before a line that continues a verse is no verse break
     return out
 
 
 def book_text(edition: str, book: str, verses: dict[tuple[int, int], str],
-              paragraph_starts=(), heading_before=(), poetry_verses=(),
+              paragraph_starts=(), heading_before=(), poetry_verses=(), stanza_gaps=(),
               titles: dict[tuple[int, int], str] | None = None, name: str = "", partial: bool = False) -> BookText:
     """A BookText from the text as plain data, in any source format: ``verses`` {(chapter, verse):
     text}, for a whole book or only some chapters, as the vendored verse-text readers give it
     (extract_usj, extract_sofria, extract_plain). The layout facts are optional sets of (chapter,
-    verse): a prose paragraph opens there, a heading stands before it, it is set in poetic lines.
+    verse): a prose paragraph opens there, a heading stands before it, it is set in poetic lines,
+    a blank line (stanza gap) stands before it.
     ``titles``: a superscription before the verse (not sung); ``name``: the book's short name;
     ``partial``: the verses are only some chapters of the book (align.load then looks up the
     alignment by chapter only, as a partial text's book fingerprint has no file). Tokens, spans and fingerprints are computed here, the way the alignments were built."""
     vs = {(int(c), int(v)): Verse(int(c), int(v), t, tokenize(t), token_spans(t)) for (c, v), t in sorted(verses.items())}
     fp, ch_fps = fingerprints({k: v.text for k, v in vs.items()})
     return BookText(edition, book, vs, fp, ch_fps, set(paragraph_starts), set(heading_before), set(poetry_verses),
-                    name or book, dict(titles or {}), partial)
+                    name or book, dict(titles or {}), partial, set(stanza_gaps))
 
 
 BOOKS = ("GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER "

@@ -9,7 +9,7 @@ import { render, sections } from './render.js';
 import { chapterMarks, settingVerses } from './textforms.js';
 import { cvC, cvKey, fmtCv, pyLen, removePrefix, sortedNums } from './util.js';
 
-export const VERSION = '0.4.5';
+export const VERSION = '0.4.6';
 const PLAN_SCHEMA_MAJOR = '1';
 
 /** What half 2 reads for edition chapter c: the plans of the spine chapters spineChapters names
@@ -31,6 +31,9 @@ export function chapterPlan(docs) {
         moodFacts: union('mood_facts', 'n'),
         modelMoods: union('model_moods', 'm'),
         moodSpans: union('mood_spans', 's'),        // passage-mood-spans-model (schema 1.1)
+        // break candidates from hand-laid-out editions, keyed to the source (schema 1.2); one per edition and key
+        breaks: [...new Map(docs.flatMap((d) => d.breaks || []).map((x) => [`${x.edition} ${x.key}`, x])).values()]
+            .sort((x, y) => x.at[0] - y.at[0] || x.at[1] - y.at[1] || (x.edition < y.edition ? -1 : x.edition > y.edition ? 1 : 0)),
         labels: Object.fromEntries(facts.filter((f) => 'label' in f).map((f) => [f.value, f.label])),
     };
 }

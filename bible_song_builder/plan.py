@@ -8,12 +8,13 @@ A plan does not depend on any edition: it is keyed to MACULA word keys and spine
 and the alignment. The plan reads no setting an edition or language can change
 (layout.toml layers, profiles, editions.toml): it keeps the source data those settings act on,
 trimmed to what half 2 reads. One exception, because it needs the whole book: the chapter moods
-use the [setting] codes of layout.toml itself.
+use the [setting] codes of layout.toml itself. The break candidates (``breaks``) are read from
+the layout of hand-made editions (layout.toml [break_candidates]), but keyed to the source.
 
 Files, in ``plan/<BOOK>/``:
   <BOOK>.json           the book: chapter moods, speakers (rule voice, words naming them), credits
   <BOOK>_<CCC>.json     one spine chapter: clause rows, stanza signals, form and quote facts,
-                        mood spans. Half 2 reads chapters c-1, c and c+1 for edition chapter c,
+                        mood spans, break candidates. Half 2 reads chapters c-1, c and c+1 for edition chapter c,
                         and any other the verse map moves a verse from (align.spine_chapters).
 """
 from __future__ import annotations
@@ -26,7 +27,7 @@ from pathlib import Path
 from . import __version__, cast, config, fetch, moods, structure, textforms
 from .edition import BOOKS
 
-SCHEMA = "1.1"
+SCHEMA = "1.2"
 ROOT = Path(__file__).resolve().parent.parent
 PLAN_DIR = ROOT / "plan"
 
@@ -45,7 +46,8 @@ def stamp() -> str:
     here = Path(__file__).resolve().parent
     for p in (fetch.ROOT / "pins.json", config.CONFIG / "moods.toml", config.CONFIG / "cast-rules.toml",
               config.CONFIG / "layout.toml", *(here / f for f in ("plan.py", "structure.py", "cast.py",
-                                                                  "moods.py", "textforms.py", "config.py"))):
+                                                                  "moods.py", "textforms.py", "config.py",
+                                                                  "edition.py", "align.py"))):
         h.update(p.read_bytes())
     return h.hexdigest()[:16]
 
@@ -100,6 +102,52 @@ def _runs_touch(runs: list, c: int) -> bool:
     return any(r[0] == c for r in runs)
 
 
+BREAK_KINDS = {"heading": "heading_before", "stanza": "stanza_gaps", "paragraph": "paragraph_starts"}
+
+
+def break_candidates(book: str, rows: list[dict]) -> tuple[dict[int, list[dict]], dict[str, dict]]:
+    """({spine chapter: its break candidates}, {edition: credit}): where the editions of
+    layout.toml [break_candidates] have a heading, a stanza gap or a paragraph, at the spine verse
+    their verse map gives for the edition verse, keyed by that verse's first source word. A verse
+    the map does not reach (a psalm title) or that has no clause row is left out."""
+    from . import align, edition
+    cfg = config.toml("layout.toml").get("break_candidates", {})
+    kinds = [k for k in cfg.get("kinds", []) if k in BREAK_KINDS]
+    first_key: dict[tuple[int, int], str] = {}
+    for r in rows:
+        first_key.setdefault((r["chapter"], r["verse"]), r["words"][0])
+    out: dict[int, list[dict]] = {}
+    credits: dict[str, dict] = {}
+    for ed in cfg.get("editions", []):
+        if book not in edition.books(ed) or not kinds:
+            continue
+        bt = edition.load_book(ed, book)
+        vmap = align.verse_map(ed)
+        to_spine: dict[tuple[int, int], tuple[int, int]] = {}
+        for k, v in vmap.items():
+            if k.split(" ")[0] == book == v.split(" ")[0]:
+                e, sp = align._ref_to_cv(v), align._ref_to_cv(k)
+                if e and sp:
+                    to_spine[e] = min(to_spine.get(e, sp), sp)
+        found: dict[tuple[int, int], list[str]] = {}
+        for kind in kinds:
+            for cv in getattr(bt, BREAK_KINDS[kind]):
+                found.setdefault(cv, []).append(kind)
+        for ecv in sorted(found):
+            same = f"{book} {ecv[0]}:{ecv[1]}"
+            scv = to_spine.get(ecv) or (ecv if same not in vmap else None)
+            if scv is None or scv not in first_key:
+                continue
+            out.setdefault(scv[0], []).append({"key": first_key[scv], "at": list(scv), "edition": ed,
+                                               "verse": list(ecv), "kinds": found[ecv]})
+        pin = fetch.pins()["editions"][ed]
+        rel = fetch.pins()["releases"].get(pin["text"], {})
+        credits[ed] = {"text": pin["text"], "repo": rel.get("repo"), "tag": rel.get("tag"), "licence": pin.get("licence")}
+    for c in out:
+        out[c].sort(key=lambda b: (b["at"], b["edition"]))
+    return out, credits
+
+
 def build(book: str) -> tuple[dict, dict[int, dict]]:
     """(the book's plan, {spine chapter: its plan})."""
     rows = structure.clause_lines(book, set(range(0, 200)))
@@ -110,6 +158,9 @@ def build(book: str) -> tuple[dict, dict[int, dict]]:
     span_rows, readings = moods.reading_spans(book, spine)
     used = [lines_ds, "passage-facts", "clause-connectives", "clause-columns", "passage-moods-model",
             *structure.COMMENTARY_DATASETS, *(["passage-mood-spans-model"] if span_rows or readings else [])]
+    breaks, break_credits = break_candidates(book, rows)
+    if breaks:
+        used.append("compact-alignments")           # the editions' verse maps
     infos = cast.gather(rows, facts)
     speakers = {sid: {"voice": cast.rule_voice(infos.get(sid) or cast.SpeakerInfo())[0], **refs}
                 for sid, refs in cast.speaker_refs(rows).items()}
@@ -125,6 +176,7 @@ def build(book: str) -> tuple[dict, dict[int, dict]]:
         "readings": readings,
         "speakers": speakers,
         "sources": moods.scholarly_sources(),
+        "editions": break_credits,
     }
 
     labels = textforms.codes()
@@ -144,6 +196,7 @@ def build(book: str) -> tuple[dict, dict[int, dict]]:
             "mood_facts": [m for m in mood_facts if _runs_touch(m["verses"], c)],
             "model_moods": [m for m in model_moods if _runs_touch(m["verses"], c)],
             "mood_spans": [m for m in span_rows if _runs_touch(m["verses"], c)],
+            "breaks": breaks.get(c, []),
         }
     return book_doc, chapters
 
@@ -198,6 +251,8 @@ class ChapterPlan:
         self.mood_facts = _union(docs, "mood_facts", "n")
         self.model_moods = _union(docs, "model_moods", "m")
         self.mood_spans = _union(docs, "mood_spans", "s")     # passage-mood-spans-model (schema 1.1)
+        self.breaks = sorted({(b["edition"], b["key"]): b for d in docs for b in d.get("breaks", [])}.values(),
+                             key=lambda b: (b["at"], b["edition"]))           # schema 1.2
         # descriptions of the psalm-heading codes (passage-facts codes.tsv)
         self.labels = {f["value"]: f["label"] for f in self.facts if "label" in f}
 

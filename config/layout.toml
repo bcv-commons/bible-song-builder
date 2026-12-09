@@ -157,3 +157,18 @@ max_chars = 5000
 
 # scripts/cut_points.py: cut long chapters into parts under this many characters.
 cut_limit = 4000
+
+
+[break_candidates]
+# Places where a client may cut a long chapter into several songs, taken from editions that are
+# laid out by hand, and written into the song plans (field `breaks`, plan/SCHEMA.md) keyed to the
+# Hebrew/Greek: the verse an edition's heading, paragraph or blank line stands before, mapped to the
+# spine verse through the edition's verse map. Read by half 1 from this file only (a language or
+# edition layer cannot change it); a change here needs the plans rebuilt (`make plans`).
+
+# Editions of pins.json "editions" whose layout gives the candidates; [] writes none.
+editions = ["BSB"]
+
+# Which of the edition's marks count: "heading" (a section heading), "stanza" (a blank line, the
+# stanza gap of its poetry) and "paragraph" (a prose paragraph start).
+kinds = ["heading", "stanza", "paragraph"]
