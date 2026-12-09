@@ -70,6 +70,22 @@ def hf_json(dataset: str, path: str):
     return json.loads(hf(dataset, path).read_text(encoding="utf-8"))
 
 
+def pinned_file(name: str) -> Path:
+    """A single file of a GitHub repository at a tag (key of pins.json "files"), checked against its
+    sha256."""
+    pin = pins()["files"][name]
+    url = f"https://raw.githubusercontent.com/{pin['repo']}/{pin['tag']}/{pin['path']}"
+    dest = CACHE / "files" / name / pin["tag"] / Path(pin["path"]).name
+    fresh = not dest.exists()
+    _get(url, dest)
+    if fresh:
+        digest = hashlib.sha256(dest.read_bytes()).hexdigest()
+        if digest != pin["sha256"]:
+            dest.unlink()
+            raise RuntimeError(f"{url}: sha256 {digest} is not the pinned {pin['sha256']} (pins.json files.{name})")
+    return dest
+
+
 def release_dir(name: str) -> Path:
     """A pinned GitHub release asset (key of pins.json "releases"), a zip checked against its
     sha256 and unpacked into cache/. Returns the folder it was unpacked into."""

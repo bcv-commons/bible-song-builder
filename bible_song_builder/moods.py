@@ -308,13 +308,13 @@ def chapter_style(profile, mood: Mood | None) -> tuple[str, str | None]:
     if mood is None:
         return profile.style, None
     if mood.style:
-        return mood.style, "its own style line"
+        return profile.language + mood.style, "its own style line"
     words = [w for w in ([kind_words(profile, mood.mood)] if mood.mood else [])
              + [profile.instruments.get(i, "") for i in mood.instruments] if w]
     if not words:
         return profile.style, None
     added = ", ".join(words)
-    return f"{profile.base_style}, {added}{profile.suffix}", added
+    return f"{profile.language}{profile.base_style}, {added}{profile.suffix}", added
 
 
 # The scholarly sources a mood can come from: the name in the evidence -> passage-facts sources.tsv id.

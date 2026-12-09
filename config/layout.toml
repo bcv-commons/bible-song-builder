@@ -155,20 +155,25 @@ selah_tag = ""
 # Warn in the notes file when the lyrics are longer than this many characters.
 max_chars = 5000
 
-# A chapter whose lyrics are longer than this many characters is cut into parts under it, one
-# song each (the chapter data's "parts", bible_song_builder/parts.py; a stanza starts at each cut).
-# Below Suno's 5,000, as a song filling the lyrics box is often rushed or cut off.
+# The most a song may hold (Suno's lyrics box: 5,000 characters). A chapter longer than this is cut
+# into parts, each a song of its own under it (the chapter data's "parts", bible_song_builder/parts.py;
+# a stanza starts at each cut; the CLI writes <BOOK>_<CCC>a.lyrics.txt, ...b... per part).
+cut_max = 5000
+
+# The usual song length. No cut is made only to get under it (a chapter of 4,600 stays one song), but
+# among cuts that are otherwise equal, the ones with the least length over it win.
 cut_limit = 4000
 
 # Where a part may start, in tiers: a cut of a later tier is made only where the cuts of the earlier
-# ones cannot keep every part under cut_limit; then the fewest parts, then the most even.
+# ones cannot keep every part under cut_max; then the fewest parts, then the least over cut_limit,
+# then the most even.
 #   "heading", "stanza", "paragraph"  the plan's break candidates (a hand-laid-out edition's section
 #                                     heading, blank line, paragraph start; [break_candidates])
 #   "source_paragraph"                after a paragraph end of the Hebrew text (Leningrad Codex, MAM)
 cut_tiers = [["heading"], ["stanza", "paragraph"], ["source_paragraph"]]
 
 # Whether any verse start may begin a part, as the last tier (else a chapter with no candidate
-# where it needs one keeps a part over cut_limit).
+# where it needs one keeps a part over cut_max).
 cut_any_verse = true
 
 
@@ -188,6 +193,6 @@ kinds = ["heading", "stanza", "paragraph"]
 
 # Stanza and paragraph candidates are kept only between two headings (or a chapter's start or end)
 # whose text in that edition is longer than this many characters: where headings alone might not
-# keep a part under [length] cut_limit in some edition. Headings are always kept. Set it to well
-# below cut_limit (a translation can be 1.5 times as long as the BSB); 0 keeps every candidate.
+# keep a part under [length] cut_max in some edition. Headings are always kept. Set it to well
+# below cut_max (a translation can be 1.5 times as long as the BSB); 0 keeps every candidate.
 secondary_from = 2500

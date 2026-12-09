@@ -37,6 +37,19 @@ export class Config {
         return this.toml('languages.toml')[iso] || {};
     }
 
+    /** [the style line's opening words naming the sung language ("sung in Tok Pisin, "), Glottolog's
+     *  credit where the name is Glottolog's], or ['', ''] (profiles.language_style) */
+    languageStyle(iso) {
+        const profs = this.toml('profiles.toml');
+        const form = profs.language_style ?? '';
+        if (!iso || !form || (profs.language_skip || []).includes(iso)) return ['', ''];
+        const own = this.language(iso).style_language;
+        if (own !== undefined && own !== null) return [own ? `${form.replaceAll('{language}', own)}, ` : '', ''];
+        const name = (this.bundle.language_names || {})[iso];
+        if (!name) return ['', ''];
+        return [`${form.replaceAll('{language}', name)}, `, 'Language name: ' + this.pins.files['glottolog-languages'].credit];
+    }
+
     /** layout.toml, then the language's [<iso>.layout], then the edition's [<EDITION>.layout] */
     layout(edition) {
         const key = edition ? `${edition.name}|${edition.iso}` : '';
@@ -123,8 +136,10 @@ export function profileFor(cfg, edition, book, profile = null, lead = null) {
     const suffix = ed.style_suffix || '';
     const base = pick.style || p.style;
     const feel = pick.style ? '' : (p.feel || '');      // only for a chapter without a mood
+    const [language, languageCredit] = cfg.languageStyle(edition.iso);
     return {
-        name, lead, style: base + (feel ? `, ${feel}` : '') + suffix,
+        name, lead, style: language + base + (feel ? `, ${feel}` : '') + suffix,
+        language, language_credit: languageCredit,
         persona: (p.persona || {})[lead] || null,
         tags, base_style: base, suffix,
         moods: deepMerge(profs.moods || {}, p.moods || {}),

@@ -108,7 +108,7 @@
    "licence": "CC BY-SA 4.0 (model output, claude-opus-5-5, no human check)"
   }
  },
- "bible-song-builder": "0.4.7",
+ "bible-song-builder": "0.4.8",
  "sections": [
   {
    "label": "Verse 1",
@@ -1247,25 +1247,15 @@
      "selah": false
     }
    ],
-   "starts": "part"
+   "starts": "split"
   },
   {
    "label": "Verse 10",
    "sung": false,
-   "mood": {
-    "mood": "tiqvah",
-    "hebrew": "תִּקְוָה",
-    "family": "md.batach",
-    "head": "תִּקְוָה",
-    "tag": "[Mood: hopeful]",
-    "word": null,
-    "evidence": "passage-mood-spans-model LUK 1:30-33 (pass a, b) “της βασιλειας αυτου ουκ εσται τελος”",
-    "model": true
-   },
+   "mood": null,
    "verses": [
     "1:29",
-    "1:30",
-    "1:31"
+    "1:30"
    ],
    "lines": [
     {
@@ -1330,7 +1320,30 @@
      "refrain": null,
      "acrostic": null,
      "selah": false
-    },
+    }
+   ],
+   "starts": "split"
+  },
+  {
+   "label": "Verse 11",
+   "sung": false,
+   "mood": {
+    "mood": "tiqvah",
+    "hebrew": "תִּקְוָה",
+    "family": "md.batach",
+    "head": "תִּקְוָה",
+    "tag": "[Mood: hopeful]",
+    "word": null,
+    "evidence": "passage-mood-spans-model LUK 1:30-33 (pass a, b) “της βασιλειας αυτου ουκ εσται τελος”",
+    "model": true
+   },
+   "verses": [
+    "1:31",
+    "1:32",
+    "1:33",
+    "1:34"
+   ],
+   "lines": [
     {
      "verse": "1:31",
      "token": 0,
@@ -1375,29 +1388,7 @@
      "refrain": null,
      "acrostic": null,
      "selah": false
-    }
-   ],
-   "starts": "split"
-  },
-  {
-   "label": "Verse 11",
-   "sung": false,
-   "mood": {
-    "mood": "tiqvah",
-    "hebrew": "תִּקְוָה",
-    "family": "md.batach",
-    "head": "תִּקְוָה",
-    "tag": "[Mood: hopeful]",
-    "word": null,
-    "evidence": "passage-mood-spans-model LUK 1:30-33 (pass a, b) “της βασιλειας αυτου ουκ εσται τελος”",
-    "model": true
-   },
-   "verses": [
-    "1:32",
-    "1:33",
-    "1:34"
-   ],
-   "lines": [
+    },
     {
      "verse": "1:32",
      "token": 0,
@@ -1533,7 +1524,8 @@
    "verses": [
     "1:35",
     "1:36",
-    "1:37"
+    "1:37",
+    "1:38"
    ],
    "lines": [
     {
@@ -1636,27 +1628,7 @@
      "refrain": null,
      "acrostic": null,
      "selah": false
-    }
-   ],
-   "starts": "split"
-  },
-  {
-   "label": "Verse 13",
-   "sung": false,
-   "mood": {
-    "mood": "mivtach",
-    "hebrew": "מִבְטָח",
-    "family": "md.batach",
-    "head": "מִבְטָח",
-    "tag": "[Mood: calm]",
-    "word": null,
-    "evidence": "passage-mood-spans-model LUK 1:38 (pass a, b) “γενοιτο μοι κατα το ρημα σου”",
-    "model": true
-   },
-   "verses": [
-    "1:38"
-   ],
-   "lines": [
+    },
     {
      "verse": "1:38",
      "token": 0,
@@ -1713,7 +1685,7 @@
    "starts": "split"
   },
   {
-   "label": "Verse 14",
+   "label": "Verse 13",
    "sung": false,
    "mood": null,
    "verses": [
@@ -1777,10 +1749,10 @@
      "selah": false
     }
    ],
-   "starts": "split"
+   "starts": "part"
   },
   {
-   "label": "Verse 15",
+   "label": "Verse 14",
    "sung": false,
    "mood": null,
    "verses": [
@@ -2288,11 +2260,22 @@
    "starts": "split"
   },
   {
-   "label": "Verse 16",
+   "label": "Verse 15",
    "sung": false,
-   "mood": null,
+   "mood": {
+    "mood": "simchah",
+    "hebrew": "שִׂמְחָה",
+    "family": "md.samach",
+    "head": "שִׂמְחָה",
+    "tag": "[Mood: joyful]",
+    "word": "joy",
+    "evidence": "passage-mood-spans-model LUK 1:57-58 (pass a) “συνεχαιρον αυτη”; passage-mood-spans-model LUK 1:58 (pass b) “καὶ συνέχαιρον αὐτῇ”",
+    "model": true
+   },
    "verses": [
-    "1:56"
+    "1:56",
+    "1:57",
+    "1:58"
    ],
    "lines": [
     {
@@ -2316,28 +2299,7 @@
      "refrain": null,
      "acrostic": null,
      "selah": false
-    }
-   ],
-   "starts": "split"
-  },
-  {
-   "label": "Verse 17",
-   "sung": false,
-   "mood": {
-    "mood": "simchah",
-    "hebrew": "שִׂמְחָה",
-    "family": "md.samach",
-    "head": "שִׂמְחָה",
-    "tag": "[Mood: joyful]",
-    "word": "joy",
-    "evidence": "passage-mood-spans-model LUK 1:57-58 (pass a) “συνεχαιρον αυτη”; passage-mood-spans-model LUK 1:58 (pass b) “καὶ συνέχαιρον αὐτῇ”",
-    "model": true
-   },
-   "verses": [
-    "1:57",
-    "1:58"
-   ],
-   "lines": [
+    },
     {
      "verse": "1:57",
      "token": 0,
@@ -2405,15 +2367,16 @@
      "selah": false
     }
    ],
-   "starts": "part"
+   "starts": "split"
   },
   {
-   "label": "Verse 18",
+   "label": "Verse 16",
    "sung": false,
    "mood": null,
    "verses": [
     "1:59",
-    "1:60"
+    "1:60",
+    "1:61"
    ],
    "lines": [
     {
@@ -2474,18 +2437,7 @@
      "refrain": null,
      "acrostic": null,
      "selah": false
-    }
-   ],
-   "starts": "split"
-  },
-  {
-   "label": "Verse 19",
-   "sung": false,
-   "mood": null,
-   "verses": [
-    "1:61"
-   ],
-   "lines": [
+    },
     {
      "verse": "1:61",
      "token": 0,
@@ -2531,12 +2483,13 @@
    "starts": "split"
   },
   {
-   "label": "Verse 20",
+   "label": "Verse 17",
    "sung": false,
    "mood": null,
    "verses": [
     "1:62",
-    "1:63"
+    "1:63",
+    "1:64"
    ],
    "lines": [
     {
@@ -2608,18 +2561,7 @@
      "refrain": null,
      "acrostic": null,
      "selah": false
-    }
-   ],
-   "starts": "split"
-  },
-  {
-   "label": "Verse 21",
-   "sung": false,
-   "mood": null,
-   "verses": [
-    "1:64"
-   ],
-   "lines": [
+    },
     {
      "verse": "1:64",
      "token": 0,
@@ -2657,7 +2599,7 @@
    "starts": "split"
   },
   {
-   "label": "Verse 22",
+   "label": "Verse 18",
    "sung": false,
    "mood": null,
    "verses": [
@@ -3171,7 +3113,7 @@
    "starts": "split"
   },
   {
-   "label": "Verse 23",
+   "label": "Verse 19",
    "sung": false,
    "mood": null,
    "verses": [
@@ -3219,38 +3161,28 @@
   {
    "verses": [
     "1:1",
-    "1:25"
+    "1:38"
    ],
    "sections": [
     0,
-    7
+    11
    ],
    "starts": "start",
-   "chars": 3245
+   "chars": 4646,
+   "label": "A"
   },
   {
    "verses": [
-    "1:26",
-    "1:56"
-   ],
-   "sections": [
-    8,
-    17
-   ],
-   "starts": "heading",
-   "chars": 2993
-  },
-  {
-   "verses": [
-    "1:57",
+    "1:39",
     "1:80"
    ],
    "sections": [
-    18,
-    26
+    12,
+    22
    ],
    "starts": "heading",
-   "chars": 2345
+   "chars": 3882,
+   "label": "B"
   }
  ]
 }

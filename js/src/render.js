@@ -80,7 +80,7 @@ export function sections(stanzas, setting, sungVerses, chorus = null) {
     return out;
 }
 
-function range(verses) {
+export function range(verses) {
     const a = verses[0], b = verses[verses.length - 1];
     if (a === b) return fmtCv(a);
     return cvC(a) === cvC(b) ? `${fmtCv(a)}-${b % 1000}` : `${fmtCv(a)}-${fmtCv(b)}`;
@@ -100,7 +100,7 @@ export function sectionTag(label, mode = 'all', numberVerses = true) {
 
 /** [the notes, the lyrics] (render.render) */
 export function render(bookName, chapter, editionName, setting, secs, credits, profile,
-    { maxChars = 5000, extraNotes = null, names = null, layout = null, letterNames = null, styleNote = null } = {}) {
+    { maxChars = 5000, extraNotes = null, names = null, layout = null, letterNames = null, styleNote = null, part = null } = {}) {
     layout = layout || {};
     const secCfg = layout.sections || {};
     const mode = secCfg.tags ?? 'all', numbered = secCfg.number_verses ?? true;
@@ -109,11 +109,14 @@ export function render(bookName, chapter, editionName, setting, secs, credits, p
     const body = [];
     const castUsed = new Map();
     let curKey = null, curTag = tags.narrator ?? null, curMood = null;
-    for (const s of secs) {
+    // part: one part of a chapter cut into songs (render.render), its [Verse n] numbered from 1
+    const label = new Map();
+    for (const s of secs) if (part && s.label.startsWith('Verse ') && !label.has(s.label)) label.set(s.label, `Verse ${label.size + 1}`);
+    secs.forEach((s, k) => {
         if (body.length) body.push('');
-        const head = sectionTag(s.label, mode, numbered);
+        const head = sectionTag(label.get(s.label) ?? s.label, mode, numbered);
         if (head) body.push(head);
-        const moodTag = s.mood ? s.mood.tag : null;
+        const moodTag = s.mood ? s.mood.tag : (part && k === 0 ? part.mood ?? null : null);
         if (moodTag && moodTag !== curMood) body.push(moodTag);   // a section without a mood goes on in the mood before it
         curMood = moodTag || curMood;
         for (const ln of s.stanza.lines) {
@@ -137,10 +140,11 @@ export function render(bookName, chapter, editionName, setting, secs, credits, p
             body.push(ln.text);
             if (ln.selah && selahTag) body.push(selahTag);
         }
-    }
+    });
     const lyrics = body.join('\n') + '\n';
 
-    const notes = [`${bookName} ${chapter} · ${editionName} · setting: ${setting}`,
+    const notes = [`${bookName} ${chapter} · ${editionName} · setting: ${setting}`
+        + (part ? ` · part ${part.label} of ${part.of}, verses ${part.verses}: a song of its own` : ''),
         `Profile: ${profile.name}, ${profile.lead} lead · Suno persona: `
         + (profile.persona || `(not set: profiles.toml [profiles.${profile.name}] persona.${profile.lead})`)];
     if (styleNote) notes.push(styleNote);
@@ -153,7 +157,7 @@ export function render(bookName, chapter, editionName, setting, secs, credits, p
         const letters = s.stanza.lines.filter((ln) => ln.acrostic).map((ln) => ln.acrostic);
         const let_ = letters.length ? '  · ' + letters.map((x) => pyStrip(`${x} ${(letterNames || {})[x] ?? ''}`)).join(', ') : '';
         const md = s.mood ? `  · ${s.mood.tag} ${s.mood.mood} ${pyStr(s.mood.hebrew)} (${s.mood.family})` + (s.mood.word ? ` “${s.mood.word}”` : '') + `, from ${s.mood.evidence}` + (s.mood.model ? ' (model-read)' : '') : '';
-        notes.push(`[${s.label}] ${range(s.stanza.verses)}${let_}${md}`);
+        notes.push(`[${label.get(s.label) ?? s.label}] ${range(s.stanza.verses)}${let_}${md}`);
     }
     notes.push(...(extraNotes || []));
     notes.push("Shortened or paraphrased: nothing; every line is the edition's text, verbatim.");

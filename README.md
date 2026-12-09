@@ -186,7 +186,11 @@ the notes file (`Voices: [Female Vocal] Naomi, Ruth; [Female Choir] two daughter
 **Setting.** If passage facts set ≥ half the chapter as song (`fm.ms.song`, `qt.song`), the setting is
 **song**. If song and poetic lines (`fm.ms.lines`, `fm.ed.*`, `fm.tr.poetry`) together reach half, it is
 **poetry** (sung verses). Otherwise it is **prose** (narrative ballad). The setting only shapes the
-sections; the style line comes from the book's profile, so a book sounds the same in every chapter.
+sections; the style line comes from the book's profile, so a book sounds the same in every chapter. It
+opens with the sung language ("sung in Tok Pisin, …"), so Suno need not guess it from the lyrics: the English
+name from Glottolog, or `languages.toml` `style_language`; not for the languages Suno knows well
+(`profiles.toml` `language_skip`: English, Spanish, Portuguese, French, German, Italian, Dutch, Russian,
+Japanese, Korean).
 
 **Sections.** Each stanza is a `[Verse n]`: a song verse, not a Bible verse (the notes file gives its
 verse range). In a prose chapter, a stanza the facts set as song or poetry is a `[Bridge]` (Ruth's vow, the
@@ -204,15 +208,18 @@ tune), the selahs and any one-letter-per-verse acrostic (all noted, not sung), t
 `--max-chars` (default 5000), so you know to shorten them. Any shortening done later should be listed
 there.
 
-**Parts.** A chapter whose lyrics are longer than `cut_limit` (`layout.toml [length]`, 4,000 characters)
-gets a list of parts in its `.json` (`"parts"`: verses, sections, length, and what starts each part), and a
-stanza starts at each cut, so a part is a run of whole sections, one song each. The cuts come in tiers
-(`cut_tiers`): the BSB's section headings wherever they suffice; only where they cannot keep every part
-under the limit, a BSB stanza gap or paragraph; then a paragraph end of the Hebrew text; then any verse.
-Then the fewest parts, as even as possible. The headings and paragraphs reach every edition through the song
-plans, keyed to the Hebrew/Greek (`breaks`, plan/SCHEMA.md); the lengths are each edition's own. On the BSB,
-428 chapters are cut: 415 cuts at headings, 53 at paragraphs, 20 at stanza gaps, 2 at Hebrew paragraph ends
-(`make cuts`). A client such as studio-bibel-wiki may follow the parts or choose its own from the plan.
+**Parts.** A chapter whose lyrics are longer than Suno's 5,000 characters (`cut_max`, `layout.toml [length]`)
+is cut into parts, each a song of its own: `<BOOK>_<CCC>a.lyrics.txt`, `…b…` with their own notes ("part B
+of 2, verses 1:39-80"), next to the whole chapter. A stanza starts at each cut; a part opens with the mood
+in force where it starts and the tag of its first singer, and its `[Verse n]` count from 1. The style line
+stays the chapter's. The cuts come in tiers (`cut_tiers`): the BSB's section headings wherever they keep the
+parts under 5,000; only where they cannot, a BSB stanza gap or paragraph; then a paragraph end of the Hebrew
+text; then any verse. Then the fewest parts: no cut is made only to get under the usual length (`cut_limit`,
+4,000), which only breaks ties. The headings and paragraphs reach every edition through the song plans,
+keyed to the Hebrew/Greek (`breaks`, plan/SCHEMA.md); the lengths are each edition's own. On the BSB, 236
+chapters are cut (`make cuts`): 223 of 252 cuts at headings, 20 at paragraphs, 7 at stanza gaps, 2 at
+Hebrew paragraph ends; 64 of 488 parts are over 4,000, none over 5,000. The `.json` lists the parts
+(`"parts"`), and the JS library returns each part's lyrics and notes (`projectChapter(...).parts`).
 
 ## Configuration
 
@@ -230,7 +237,7 @@ keyed so that it carries over to other books, editions and languages.
 | [`layout.toml`](config/layout.toml) | any text editor | none | the defaults: text (word counting, line-start punctuation), setting codes, lines, stanzas, section tags, chorus, psalm marks, length limits |
 | [`moods.toml`](config/moods.toml) | any text editor | none | which cue (psalm heading, song in narrative, psalm type or purpose, the commentators, speech delivery) gives a chapter which mood; which Hebrew term gives which mood; moods inside a chapter |
 | [`editions.toml`](config/editions.toml) | any text editor | edition | the edition's text fixes, style suffix, own song choices and personas, and any layout setting |
-| [`languages.toml`](config/languages.toml) | any text editor | ISO 639-3 code | the edition language's words for trimming speaker names and spotting groups; the Hebrew letter names |
+| [`languages.toml`](config/languages.toml) | any text editor | ISO 639-3 code | the edition language's words for trimming speaker names and spotting groups; the Hebrew letter names; its name in the style line where Glottolog's is not the usual one (`style_language`) |
 
 Every output file says which setting made it: a chapter's notes file ends its style line with
 "To change: config/books/PSA.toml, [chapters.23]".

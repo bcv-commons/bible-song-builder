@@ -3,8 +3,10 @@
 The candidates are tiered (``cut_tiers``): the plan's break candidates of the first tier (the
 headings of a hand-laid-out edition) are used wherever they suffice; a candidate of a later tier
 (a stanza gap or paragraph of that edition, then a paragraph end of the Hebrew text) only where
-no cut of an earlier tier can keep the parts under ``cut_limit``; any verse start last
-(``cut_any_verse``). Among cuts with the same tiers: the fewest parts, then the most even.
+no cut of an earlier tier can keep the parts under ``cut_max`` (the most a song may hold); any
+verse start last (``cut_any_verse``). Among cuts with the same tiers: the fewest parts, then the
+least length over ``cut_limit`` (the usual song length), then the most even. A chapter under
+``cut_max`` is one song.
 
 Lengths are the edition's lyric lines per verse, scaled to the rendered lyrics (tags, blank lines):
 a part's length is its share of the chapter's lyrics. The JS library (js/src/parts.js) gives the
@@ -40,12 +42,16 @@ def verse_tiers(lines, breaks, to_ed, chapter: int, tiers: list[list[str]]) -> d
 
 
 def choose(verses: list[tuple[int, int]], size: dict, total: int, tiers: dict, n_tiers: int,
-           limit: int, any_verse: bool) -> list[int] | None:
-    """Indexes into ``verses`` where a part starts (0 first), or None if the chapter fits.
+           target: int, ceiling: int, any_verse: bool) -> list[int] | None:
+    """Indexes into ``verses`` where a part starts (0 first), or None if the chapter fits under
+    ``ceiling`` (the most a song may hold). Every part stays under ``ceiling``; the cuts are the
+    fewest of the worst tier first, then the fewest parts; among those, the least length over
+    ``target`` (the usual song length), then the smallest largest part. So no cut is made only to
+    get a part under ``target``.
     ``size``: lyric-line characters per verse, ``total``: the rendered lyrics' length; a part of
     line size s is s * total / sum(size) long (compared in integers)."""
     s_all = sum(size.get(v, 0) for v in verses)
-    if total <= limit or not verses or not s_all:
+    if total <= ceiling or not verses or not s_all:
         return None
     n = len(verses)
     pre = [0]
@@ -53,15 +59,15 @@ def choose(verses: list[tuple[int, int]], size: dict, total: int, tiers: dict, n
         pre.append(pre[-1] + size.get(v, 0))
     last = n_tiers                     # the tier of a plain verse start
     tier_at = [tiers.get(v, (last, ""))[0] for v in verses]
-    # best[j]: the best cuts of verses[:j] ending a part at j: (cuts of each tier, worst first, then
-    # parts, then the largest part)
+    # best[j]: the best cuts of verses[:j] ending a part at j: (cuts of each tier, worst first,
+    # parts, length over target (scaled), largest part)
     best: list[tuple | None] = [None] * (n + 1)
     back = [0] * (n + 1)
-    best[0] = (0,) * (last + 1) + (0, 0)
+    best[0] = (0,) * (last + 1) + (0, 0, 0)
     for j in range(1, n + 1):
         for i in range(j - 1, -1, -1):
             part = pre[j] - pre[i]
-            if part * total > limit * s_all and j - i > 1:
+            if part * total > ceiling * s_all and j - i > 1:
                 break                  # longer parts only grow
             if best[i] is None:
                 continue
@@ -71,7 +77,8 @@ def choose(verses: list[tuple[int, int]], size: dict, total: int, tiers: dict, n
             counts = list(best[i][:last + 1])
             if t is not None:
                 counts[last - t] += 1
-            cand = (*counts, best[i][-2] + 1, max(best[i][-1], part))
+            over = max(0, part * total - target * s_all)
+            cand = (*counts, best[i][-3] + 1, best[i][-2] + over, max(best[i][-1], part))
             if best[j] is None or cand < best[j]:
                 best[j], back[j] = cand, i
     if best[n] is None:
@@ -101,4 +108,14 @@ def parts(verses: list[tuple[int, int]], size: dict, total: int, starts: list[in
             "starts": "start" if a == 0 else tiers.get(vs[0], (None, "verse"))[1],
             "chars": sum(size.get(v, 0) for v in vs) * total // s_all,
         })
+    return out
+
+
+def label(k: int) -> str:
+    """A, B, ... Z, AA, AB, ...: the label of part k (0 first)."""
+    out = ""
+    k += 1
+    while k:
+        k, r = divmod(k - 1, 26)
+        out = chr(65 + r) + out
     return out

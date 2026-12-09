@@ -99,5 +99,16 @@
       "sha256": "bd9a744801fdc6c190057a916c6978804fd72331bb31c3a5297a8414c7c425d8",
       "licence": "Public Domain (berean.bible, 2023-04-30)"
     }
+  },
+  "files": {
+    "_files": "single files of a GitHub repository at a tag, checked against their sha256",
+    "glottolog-languages": {
+      "repo": "glottolog/glottolog-cldf",
+      "tag": "v5.4",
+      "path": "cldf/languages.csv",
+      "sha256": "ecadbfd440f3d0c28182f676b7e49c6e38fd3d40774c7ae3d90bf28ca137fe90",
+      "licence": "CC BY 4.0",
+      "credit": "Glottolog 5.4, Hammarström, Forkel, Haspelmath & Bank (glottolog.org), CC BY 4.0"
+    }
   }
 }

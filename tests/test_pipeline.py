@@ -527,24 +527,37 @@ class TestPlan(unittest.TestCase):
 
     def test_parts(self):
         """Headings wherever they suffice; a later tier only where they cannot keep the parts under
-        the limit; then the fewest parts, the most even."""
+        the ceiling; then the fewest parts; the usual length (target) breaks ties only."""
         from bible_song_builder import parts
         vs = [(1, v) for v in range(1, 11)]
         size = {v: 100 for v in vs}                       # 1,000 characters of lines, rendered as 1,000
         tiers = {(1, 4): (0, "heading"), (1, 6): (0, "heading"), (1, 8): (0, "heading"),
                  (1, 3): (1, "paragraph"), (1, 9): (2, "source_paragraph")}
-        self.assertIsNone(parts.choose(vs, size, 1000, tiers, 3, 1000, True))          # it fits
-        # under 600: one heading is enough, the one giving the more even parts (1:6)
-        self.assertEqual(parts.choose(vs, size, 1000, tiers, 3, 600, True), [0, 5])
-        # under 400: two headings (1:1-3, 1:4-7, 1:8-10)
-        self.assertEqual(parts.choose(vs, size, 1000, tiers, 3, 400, True), [0, 3, 7])
-        # under 250: 1:1-3 is too long: the paragraph at 1:3 is needed, and 1:8-10 the source paragraph at 1:9
-        self.assertEqual(parts.choose(vs, size, 1000, tiers, 3, 250, True), [0, 2, 3, 5, 7, 8])
-        # no candidate at all: any verse start, as even as possible
-        self.assertEqual(parts.choose(vs, size, 1000, {}, 3, 600, True), [0, 5])
-        self.assertIsNone(parts.choose(vs, size, 1000, {}, 3, 600, False))
+        choose = lambda target, ceiling, t=tiers, any_verse=True: parts.choose(   # noqa: E731
+            vs, size, 1000, t, 3, target, ceiling, any_verse)
+        self.assertIsNone(choose(900, 1000))                      # over the usual length, under the ceiling: one song
+        self.assertEqual(choose(600, 600), [0, 5])                # one heading, the more even cut (1:6)
+        self.assertEqual(choose(400, 400), [0, 3, 7])             # two headings
+        # under 250: 1:1-3 needs the paragraph at 1:3, 1:8-10 the source paragraph at 1:9
+        self.assertEqual(choose(250, 250), [0, 2, 3, 5, 7, 8])
+        # 3 parts would each be under 400, but 2 fit under 700: 2, the least over 400 (1:6)
+        self.assertEqual(choose(400, 700), [0, 5])
+        self.assertEqual(choose(600, 600, {}), [0, 5])            # no candidate: any verse start
+        self.assertIsNone(choose(600, 600, {}, False))
         out = parts.parts(vs, size, 1000, [0, 5], tiers, [vs[:5], vs[5:]])
         self.assertEqual(out[1], {"verses": ["1:6", "1:10"], "sections": [1, 1], "starts": "heading", "chars": 500})
+        self.assertEqual([parts.label(k) for k in (0, 1, 25, 26)], ["A", "B", "Z", "AA"])
+
+    def test_language_style(self):
+        """The sung language opens the style line: Glottolog's name (credited), a languages.toml name,
+        or none for a language Suno knows from its lyrics."""
+        tpi, credit = profiles.language_style("tpi")
+        self.assertEqual(tpi, "sung in Tok Pisin, ")
+        self.assertIn("Glottolog", credit)
+        self.assertEqual(profiles.language_style("ind"), ("sung in Indonesian, ", ""))     # languages.toml
+        self.assertEqual(profiles.language_style("eng"), ("", ""))                         # language_skip
+        self.assertEqual(profiles.language_style("qaa"), ("", ""))                         # no name
+        self.assertFalse(profiles.for_book("BSB", "RUT").style.startswith("sung in"))
 
     def test_spine_chapters(self):
         """An edition chapter reads every spine chapter a verse comes from, also two chapters away

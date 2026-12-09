@@ -89,12 +89,12 @@ function kindWords(cfg, profile, kind) {
 /** [the chapter's style line, the words its mood added, or null when it keeps the book style] */
 export function chapterStyle(cfg, profile, mood) {
     if (!mood) return [profile.style, null];
-    if (mood.style) return [mood.style, 'its own style line'];
+    if (mood.style) return [profile.language + mood.style, 'its own style line'];
     const words = [...(mood.mood ? [kindWords(cfg, profile, mood.mood)] : []),
         ...mood.instruments.map((i) => profile.instruments[i] ?? '')].filter(Boolean);
     if (!words.length) return [profile.style, null];
     const added = words.join(', ');
-    return [`${profile.base_style}, ${added}${profile.suffix}`, added];
+    return [`${profile.language}${profile.base_style}, ${added}${profile.suffix}`, added];
 }
 
 // The scholarly sources a mood can come from: the name in the evidence -> passage-facts sources.tsv id

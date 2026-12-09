@@ -8,6 +8,9 @@
 #
 # label_strip_endings endings cut off a speaker's name ("Naomi’s" -> "Naomi")
 # hebrew_letters      names of the Hebrew letters, for acrostics in the notes file (Psalm 119)
+# style_language      the language's English name in the style line (profiles.toml
+#                     language_style), where Glottolog's name is not the one a singer would use
+#                     ("Standard Indonesian" -> "Indonesian"); "" names no language
 # [<iso>.layout.*]    any setting of layout.toml, for every edition in this language, e.g.
 #                       [zho.layout.text]
 #                       count = "characters"
@@ -68,3 +71,35 @@ label_edge_words = ["e", "mas", "então", "pois"]
 
 [spa]
 label_edge_words = ["y", "e", "pero", "entonces", "pues"]
+
+
+# The language's name in the style line (style_language), where Glottolog's is a scholar's name.
+[ind]
+style_language = "Indonesian"        # Glottolog: Standard Indonesian
+
+[arb]
+style_language = "Arabic"            # Glottolog: Standard Arabic
+
+[zlm]
+style_language = "Malay"             # Glottolog: Central Malay
+
+[zsm]
+style_language = "Malay"             # Glottolog: Standard Malay
+
+[pes]
+style_language = "Persian"           # Glottolog: Iranian Persian
+
+[heb]
+style_language = "Hebrew"            # Glottolog: Modern Hebrew
+
+[ell]
+style_language = "Greek"             # Glottolog: Modern Greek
+
+[pan]
+style_language = "Punjabi"           # Glottolog: Eastern Panjabi
+
+[bos]
+style_language = "Bosnian"           # Glottolog: Bosnian Standard
+
+[hrv]
+style_language = "Croatian"          # Glottolog: Croatian Standard

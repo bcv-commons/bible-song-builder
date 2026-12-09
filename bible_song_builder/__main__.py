@@ -144,32 +144,49 @@ def build_chapter(book: str, chapter: int, ed: str, bt: edition.BookText, al: al
     if args.style:
         style_note = "Style: given on the command line (--style)"
 
-    def draw(secs, sec_moods):
+    def draw(secs, sec_moods, part=None):
         return render.render(bt.name, chapter, ed, setting, secs,
-                             chapter_credits(bp, chapter, ed, al, mood, sec_moods), profile, style=args.style,
+                             chapter_credits(bp, chapter, ed, al, mood, sec_moods)
+                             + ([profile.language_credit] if profile.language_credit and not args.style else []),
+                             profile, style=args.style,
                              max_chars=args.max_chars, names=lambda sp: sp.label or cast.cast_name(sp.id),
-                             extra_notes=notes, layout=layout, letter_names=letter_names, style_note=style_note)
+                             extra_notes=notes, layout=layout, letter_names=letter_names, style_note=style_note,
+                             part=part)
 
     notes_text, lyrics = draw(secs, sec_moods)
-    # a chapter too long for one song: where to cut it into parts (parts.py), stanzas starting there
+    # a chapter too long for one song: cut into parts (parts.py), stanzas starting at the cuts, each
+    # part rendered as a song of its own
     length = layout.get("length", {})
     size: dict[tuple[int, int], int] = {}
     for ln in lyric_lines:
         size[ln.cv] = size.get(ln.cv, 0) + len(ln.text) + 1
     tiers = parts.verse_tiers(lyric_lines, cp.breaks, to_ed, chapter, length.get("cut_tiers", []))
-    limit = length.get("cut_limit", 4000)
-    part_list, total = None, len(lyrics)
-    for _ in range(3):          # the stanza tags at the cuts lengthen the lyrics: choose again if a part grew over
-        starts = parts.choose(ch_verses, size, total, tiers, len(length.get("cut_tiers", [])), limit,
+    target, ceiling = length.get("cut_limit", 4000), length.get("cut_max", 5000)
+    part_list, part_songs, total = None, [], len(lyrics)
+    for _ in range(3):          # tags at the cuts lengthen the parts: choose again if one grew over the ceiling
+        starts = parts.choose(ch_verses, size, total, tiers, len(length.get("cut_tiers", [])), target, ceiling,
                               length.get("cut_any_verse", True))
         if not starts or len(starts) < 2:
             break
         secs, sec_moods = arrange({ch_verses[i] for i in starts[1:]})
         notes_text, lyrics = draw(secs, sec_moods)
         part_list = parts.parts(ch_verses, size, len(lyrics), starts, tiers, [s.stanza.verses for s in secs])
-        if len(lyrics) == total or all(p["chars"] <= limit or p["verses"][0] == p["verses"][1] for p in part_list):
+        part_songs, grow = [], total
+        for k, pt in enumerate(part_list):
+            a, b = pt["sections"]
+            before = [m.tag for m in sec_moods[:a] if m and m.tag]
+            pt["label"] = parts.label(k)
+            pn, pl = draw(secs[a:b + 1], sec_moods[a:b + 1],
+                          {"label": pt["label"], "of": len(part_list), "mood": before[-1] if before else None,
+                           "verses": render._range(bt.name, [s for x in secs[a:b + 1] for s in x.stanza.verses])})
+            if len(pl) > ceiling:        # the estimate was short: scale the chapter by how much
+                grow = max(grow, total * len(pl) // max(pt["chars"], 1) + 1)
+            pt["chars"] = len(pl)
+            part_songs.append({"label": pt["label"], "verses": pt["verses"], "lyrics": pl, "notes": pn, "chars": len(pl)})
+        if all(pt["chars"] <= ceiling or pt["verses"][0] == pt["verses"][1] for pt in part_list):
             break
-        total = len(lyrics)
+        total = grow
+
     data = {
         "book": book, "chapter": chapter, "edition": ed, "setting": setting,
         "profile": {"name": profile.name, "lead": profile.lead, "persona": profile.persona,
@@ -198,7 +215,7 @@ def build_chapter(book: str, chapter: int, ed: str, bt: edition.BookText, al: al
         "parts": part_list,
     }
     return {"notes": notes_text, "lyrics": lyrics, "style": style, "own_style": bool(added) or bool(args.style),
-            "data": data}
+            "data": data, "parts": part_songs}
 
 
 def apply_layout_defaults(args) -> None:
@@ -271,9 +288,15 @@ def main(argv: list[str] | None = None) -> int:
                 old.unlink()
         Path(f"{stem}.lyrics.txt").write_text(res["lyrics"], encoding="utf-8")
         Path(f"{stem}.notes.txt").write_text(res["notes"], encoding="utf-8")
+        for old in out_dir.glob(f"{stem.name}[a-z]*.*.txt"):     # parts of an earlier run
+            old.unlink()
+        for pt in res["parts"]:          # a chapter cut into parts: one song each (<BOOK>_<CCC>a.lyrics.txt ...)
+            Path(f"{stem}{pt['label'].lower()}.lyrics.txt").write_text(pt["lyrics"], encoding="utf-8")
+            Path(f"{stem}{pt['label'].lower()}.notes.txt").write_text(pt["notes"], encoding="utf-8")
         Path(f"{stem}.json").write_text(json.dumps(res["data"], ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"{stem}.lyrics.txt  ({res['data']['setting']}, {profile.name}/{profile.lead}, "
-              f"{'own style' if res['own_style'] else 'book style'}, {len(res['lyrics'])} chars)")
+              f"{'own style' if res['own_style'] else 'book style'}, {len(res['lyrics'])} chars"
+              + (f"; parts {', '.join(str(pt['chars']) for pt in res['parts'])}" if res["parts"] else "") + ")")
         if args.print:
             print(res["style"], "", res["lyrics"], sep="\n")
     return 0

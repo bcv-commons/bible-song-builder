@@ -1,0 +1,16 @@
+Exodus 39 · BSB · setting: prose · part A of 2, verses 39:1-21: a song of its own
+Profile: folk, male lead · Suno persona: (not set: profiles.toml [profiles.folk] persona.male)
+Style: the book's (EXO.style.txt, profile folk). To change: config/books/EXO.toml, [chapters.39] (mood or style)
+[Verse 1] 39:1
+[Chorus] 39:1
+[Verse 2] 39:2-5
+[Chorus] 39:5
+[Verse 3] 39:6-7
+[Chorus] 39:7
+[Verse 4] 39:8-12
+[Verse 5] 39:13-18
+[Verse 6] 39:19-21
+Shortened or paraphrased: nothing; every line is the edition's text, verbatim.
+Text: BSB, Public Domain (berean.bible, 2023-04-30).
+Structure: bcv-commons/hebrew-clause-lines v0.3, passage-facts v0.3.4, clause-connectives v0.1 and clause-columns v1.2, CC BY-SA 4.0 (bcv-commons; MACULA, Clear Bible / Biblica, CC BY 4.0; MAM, unfoldingWord ULT, UBS dictionaries, CC BY-SA 4.0).
+Alignment: bcv-commons/full-alignments-manual v1.1, layer eng_BSB+manual+bsb-tables (BSB translation tables, CC0).

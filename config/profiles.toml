@@ -21,6 +21,15 @@
 # How a mood tag inside a chapter is written (mood-list.toml gives the words).
 family_tag = "[Mood: {words}]"
 
+# The sung language opens every style line, so Suno does not have to guess it from the lyrics
+# ("sung in Tok Pisin, acoustic folk ballad, ..."). {language} is the language's English name:
+# languages.toml [<iso>] style_language where set (there, "" names none), else Glottolog's name
+# (pins.json files.glottolog-languages, credited in the notes). "" turns it off everywhere.
+language_style = "sung in {language}"
+
+# Languages Suno knows well from their lyrics alone: not named (ISO 639-3 codes).
+language_skip = ["eng", "spa", "por", "fra", "deu", "ita", "nld", "rus", "jpn", "kor"]
+
 
 [tags]
 narrator     = "[Lead Vocal]"        # back to the narrator (the persona)

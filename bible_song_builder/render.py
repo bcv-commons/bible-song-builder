@@ -142,9 +142,14 @@ def section_tag(label: str, mode: str = "all", number_verses: bool = True) -> st
 def render(book_name: str, chapter: int, edition_name: str, setting: str, secs: list[Section],
            credits: list[str], profile: Profile, style: str | None = None, max_chars: int = 5000,
            extra_notes: list[str] | None = None, names=None, layout: dict | None = None,
-           letter_names: dict[str, str] | None = None, style_note: str | None = None) -> tuple[str, str]:
+           letter_names: dict[str, str] | None = None, style_note: str | None = None,
+           part: dict | None = None) -> tuple[str, str]:
     """(the notes, the lyrics). The notes go in their own file; the lyrics are what is pasted
     into Suno's Lyrics box, and the style line (its own file) into the Style of Music box.
+
+    ``part`` renders one part of a chapter cut into several songs (parts.py) as a song of its own:
+    ``{"label": "B", "of": 3, "verses": "1:26-56", "mood": the mood tag in force where it starts}``.
+    Its [Verse n] are numbered from 1, and it opens with that mood tag if its first section has none.
 
     A tag is written where the voice changes: to another speaker, or back to the narrator
     (the persona's lead). The lyrics open without a tag when the narrator starts.
@@ -158,13 +163,17 @@ def render(book_name: str, chapter: int, edition_name: str, setting: str, secs: 
     cast_used: dict[str, list[str]] = {}
     cur_key, cur_tag = None, tags.get("narrator")
     cur_mood = None
+    label: dict[str, str] = {}
     for s in secs:
+        if part and s.label.startswith("Verse ") and s.label not in label:
+            label[s.label] = f"Verse {len(label) + 1}"
+    for k, s in enumerate(secs):
         if body:
             body.append("")
-        head = section_tag(s.label, mode, numbered)
+        head = section_tag(label.get(s.label, s.label), mode, numbered)
         if head:
             body.append(head)
-        mood_tag = s.mood.tag if s.mood else None
+        mood_tag = s.mood.tag if s.mood else (part or {}).get("mood") if k == 0 else None
         if mood_tag and mood_tag != cur_mood:      # a mood tag where the feeling changes; a section
             body.append(mood_tag)                  # without a mood goes on in the mood before it
         cur_mood = mood_tag or cur_mood
@@ -189,7 +198,8 @@ def render(book_name: str, chapter: int, edition_name: str, setting: str, secs: 
                 body.append(selah_tag)
     lyrics = "\n".join(body) + "\n"
 
-    notes = [f"{book_name} {chapter} · {edition_name} · setting: {setting}",
+    notes = [f"{book_name} {chapter} · {edition_name} · setting: {setting}"
+             + (f" · part {part['label']} of {part['of']}, verses {part['verses']}: a song of its own" if part else ""),
              f"Profile: {profile.name}, {profile.lead} lead · Suno persona: "
              + (profile.persona or f"(not set: profiles.toml [profiles.{profile.name}] persona.{profile.lead})")]
     if style_note:
@@ -205,7 +215,7 @@ def render(book_name: str, chapter: int, edition_name: str, setting: str, secs: 
         md = (f"  · {s.mood.tag} {s.mood.mood} {s.mood.hebrew} ({s.mood.family})"
                   + (f" “{s.mood.word}”" if s.mood.word else "") + f", from {s.mood.evidence}"
               + (" (model-read)" if s.mood.model else "")) if s.mood else ""
-        notes.append(f"[{s.label}] {_range(book_name, s.stanza.verses)}{let}{md}")
+        notes.append(f"[{label.get(s.label, s.label)}] {_range(book_name, s.stanza.verses)}{let}{md}")
     notes.extend(extra_notes or [])
     notes.append("Shortened or paraphrased: nothing; every line is the edition's text, verbatim.")
     if len(lyrics) > max_chars:

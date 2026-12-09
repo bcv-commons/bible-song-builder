@@ -165,10 +165,10 @@ inside a chapter skips them. A verse the verse map does not reach (a psalm title
 kept; a stanza gap or paragraph only in a stretch between headings whose text in that edition is longer than
 `[break_candidates] secondary_from` (2,500 characters), where headings alone may not do (0.4.7).
 
-Half 2 uses them to cut a chapter longer than `layout.toml [length] cut_limit` into parts (`bible_song_builder/parts.py`,
+Half 2 uses them to cut a chapter longer than `layout.toml [length] cut_max` into parts (`bible_song_builder/parts.py`,
 `js/src/parts.js`): by tiers (`cut_tiers`: headings; stanza gaps and paragraphs; then the rows' `para_end`, a
 paragraph end of the Hebrew text; then any verse), a later tier only where the earlier ones cannot keep the parts
-under the limit. Plans also hold other source signals a client can use: `signals` (`link: "episode"`) and the
+under `cut_max`; then the fewest parts. Plans also hold other source signals a client can use: `signals` (`link: "episode"`) and the
 `mood_spans`.
 
 ## What is in the plan and what is not

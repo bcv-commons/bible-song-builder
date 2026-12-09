@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import copy
+import csv
 from dataclasses import dataclass
+from functools import lru_cache
 
 from .config import VOICES, ConfigError, toml
 from .config import book as book_config
+from .config import language as language_config
 
 
 @dataclass
@@ -20,6 +23,34 @@ class Profile:
     moods: dict[str, str] | None = None         # chapter kind -> its own words here (else mood-list.toml)
     instruments: dict[str, str] | None = None   # instrument -> words added
     family_tag: str = "[Mood: {words}]"         # how that tag is written
+    language: str = ""          # the sung language, opening every style line ("sung in Tok Pisin, ")
+    language_credit: str = ""   # Glottolog's credit, where the name is Glottolog's
+
+
+@lru_cache(maxsize=1)
+def glottolog_names() -> dict[str, str]:
+    """ISO 639-3 code -> Glottolog's English name of the language (pins.json files.glottolog-languages)."""
+    from . import fetch
+    with fetch.pinned_file("glottolog-languages").open(encoding="utf-8", newline="") as f:
+        return {r["ISO639P3code"]: r["Name"] for r in csv.DictReader(f) if r["ISO639P3code"]}
+
+
+def language_style(iso: str | None) -> tuple[str, str]:
+    """(the style line's opening words naming the sung language, e.g. "sung in Tok Pisin, ", and
+    Glottolog's credit where the name is Glottolog's), or ("", "") (profiles.toml language_style,
+    language_skip; languages.toml style_language)."""
+    profs = toml("profiles.toml")
+    form = profs.get("language_style", "")
+    if not iso or not form or iso in profs.get("language_skip", []):
+        return "", ""
+    own = language_config(iso).get("style_language")
+    if own is not None:
+        return (f"{form.format(language=own)}, " if own else ""), ""
+    name = glottolog_names().get(iso)
+    if not name:
+        return "", ""
+    from . import fetch
+    return f"{form.format(language=name)}, ", "Language name: " + fetch.pins()["files"]["glottolog-languages"]["credit"]
 
 
 def _merge(a: dict, b: dict) -> dict:
@@ -57,7 +88,10 @@ def for_book(edition: str, book: str, profile: str | None = None, lead: str | No
     suffix = ed.get("style_suffix") or ""
     base = pick.get("style") or p["style"]          # a book's own style line wins over its profile's
     feel = "" if pick.get("style") else p.get("feel", "")   # only for a chapter without a mood
-    return Profile(name=name, lead=lead, style=base + (f", {feel}" if feel else "") + suffix,
+    from . import fetch
+    lang, lang_credit = language_style((fetch.pins()["editions"].get(edition) or {}).get("iso"))
+    return Profile(name=name, lead=lead, style=lang + base + (f", {feel}" if feel else "") + suffix,
+                   language=lang, language_credit=lang_credit,
                    persona=(p.get("persona") or {}).get(lead) or None, tags=tags,
                    base_style=base, suffix=suffix,
                    moods=_merge(profs.get("moods", {}), p.get("moods", {})),

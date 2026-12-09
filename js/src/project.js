@@ -5,12 +5,12 @@ import { castName, profileFor } from './config.js';
 import { spineToEdition } from './align.js';
 import { buildLines, countUnits, phrase, speakerHits, speakerLabels, stanzas } from './lines.js';
 import { applyOverrides, chapterStyle, editionMoods, familyWords, sectionMoods, sourceCredits, spanConfig, spanSectionMoods, withReadings } from './moods.js';
-import { render, sections } from './render.js';
+import { range, render, sections } from './render.js';
 import { chapterMarks, settingVerses } from './textforms.js';
 import * as partsJs from './parts.js';
 import { cvC, cvKey, fmtCv, pyLen, removePrefix, sortedNums } from './util.js';
 
-export const VERSION = '0.4.7';
+export const VERSION = '0.4.8';
 const PLAN_SCHEMA_MAJOR = '1';
 
 /** What half 2 reads for edition chapter c: the plans of the spine chapters spineChapters names
@@ -187,28 +187,40 @@ export function projectChapter(ctx, chapter, plan) {
     styleNote += `. To change: config/books/${book}.toml, [chapters.${chapter}] (mood or style)`;
     if (args.style) styleNote = 'Style: given on the command line (--style)';
 
-    const draw = () => render(bt.name, chapter, edition.name, setting, secs,
-        chapterCredits(ctx, chapter, mood, secMoods), profile, {
+    const draw = (part = null, ss = secs, sm = secMoods) => render(bt.name, chapter, edition.name, setting, ss,
+        [...chapterCredits(ctx, chapter, mood, sm), ...(profile.language_credit && !args.style ? [profile.language_credit] : [])], profile, {
             maxChars: args.max_chars, names: (sp) => sp.label || castName(cfg, sp.id), extraNotes: notes, layout,
-            letterNames, styleNote,
+            letterNames, styleNote, part,
         });
     let [notesText, lyrics] = draw();
-    // a chapter too long for one song: where to cut it into parts (parts.js), stanzas starting there
+    // a chapter too long for one song: cut into parts (parts.js), stanzas starting at the cuts, each
+    // part rendered as a song of its own
     const length = layout.length || {};
     const cutTiers = length.cut_tiers || [];
     const size = new Map();
     for (const ln of lyricLines) size.set(ln.cv, (size.get(ln.cv) || 0) + pyLen(ln.text) + 1);
     const tiers = partsJs.verseTiers(lyricLines, plan.breaks || [], toEd, chapter, cutTiers);
-    const limit = length.cut_limit ?? 4000;
-    let partList = null, total = pyLen(lyrics);
-    for (let round = 0; round < 3; round++) {   // the stanza tags at the cuts lengthen the lyrics: choose again if a part grew over
-        const starts = partsJs.choose(chVerses, size, total, tiers, cutTiers.length, limit, length.cut_any_verse ?? true);
+    const target = length.cut_limit ?? 4000, ceiling = length.cut_max ?? 5000;
+    let partList = null, partSongs = [], total = pyLen(lyrics);
+    for (let round = 0; round < 3; round++) {   // tags at the cuts lengthen the parts: choose again if one grew over the ceiling
+        const starts = partsJs.choose(chVerses, size, total, tiers, cutTiers.length, target, ceiling, length.cut_any_verse ?? true);
         if (!starts || starts.length < 2) break;
         [secs, secMoods] = arrange(new Set(starts.slice(1).map((i) => chVerses[i])));
         [notesText, lyrics] = draw();
         partList = partsJs.parts(chVerses, size, pyLen(lyrics), starts, tiers, secs.map((s) => s.stanza.verses));
-        if (pyLen(lyrics) === total || partList.every((p) => p.chars <= limit || p.verses[0] === p.verses[1])) break;
-        total = pyLen(lyrics);
+        let grow = total;
+        partSongs = partList.map((pt, k) => {
+            const [a, b] = pt.sections;
+            const before = secMoods.slice(0, a).filter((m) => m && m.tag).map((m) => m.tag);
+            pt.label = partsJs.label(k);
+            const [pn, pl] = draw({ label: pt.label, of: partList.length, mood: before.length ? before[before.length - 1] : null,
+                verses: range(secs.slice(a, b + 1).flatMap((x) => x.stanza.verses)) }, secs.slice(a, b + 1), secMoods.slice(a, b + 1));
+            if (pyLen(pl) > ceiling) grow = Math.max(grow, Math.floor(total * pyLen(pl) / Math.max(pt.chars, 1)) + 1);   // the estimate was short
+            pt.chars = pyLen(pl);
+            return { label: pt.label, verses: pt.verses, lyrics: pl, notes: pn, chars: pt.chars };
+        });
+        if (partList.every((pt) => pt.chars <= ceiling || pt.verses[0] === pt.verses[1])) break;
+        total = grow;
     }
     const ownStyle = Boolean(added) || Boolean(args.style);
     const data = {
@@ -233,7 +245,7 @@ export function projectChapter(ctx, chapter, plan) {
         })),
         parts: partList,
     };
-    return { notes: notesText, lyrics, style, own_style: ownStyle, data, chars: pyLen(lyrics) };
+    return { notes: notesText, lyrics, style, own_style: ownStyle, data, chars: pyLen(lyrics), parts: partSongs };
 }
 
 /** The files of one chapter, as the CLI writes them: {name: text} */
@@ -244,6 +256,10 @@ export function chapterFiles(ctx, chapter, res) {
         [`${stem}.lyrics.txt`]: res.lyrics,
         [`${stem}.notes.txt`]: res.notes,
         [`${stem}.json`]: JSON.stringify(res.data, null, 1),
+        ...Object.fromEntries((res.parts || []).flatMap((pt) => [     // a chapter cut into parts: one song each
+            [`${stem}${pt.label.toLowerCase()}.lyrics.txt`, pt.lyrics],
+            [`${stem}${pt.label.toLowerCase()}.notes.txt`, pt.notes],
+        ])),
     };
 }
 

@@ -18,6 +18,8 @@ built with.
 | Psalm purposes (chapter moods) | Psalms: Layer by Layer, Scriptura (https://psalms.scriptura.org), via passage-facts `fm.pu.*`: codes and verse ranges only | CC BY 4.0 | `pins.json` |
 | What the commentators call a psalm (chapter moods) | bcv-commons/hebrew-commentary-terms v0.1 (by rule) and hebrew-commentary-terms-model v0.1 (**read by a model**, claude-opus-5-5, no human check); commentaries from Sefaria (Public Domain or CC0) | CC BY-SA 4.0 | `pins.json` |
 | Moods inside a chapter | bcv-commons/passage-facts `mood` facts (UBS dictionaries SDBH, Louw-Nida) and bcv-commons/passage-moods-model v0.1 (**read by a model**, claude-opus-5-5, no human check) | CC BY-SA 4.0 | `pins.json` |
+| The sung language's name, opening the style line (other editions than English and the languages of `profiles.toml` `language_skip`) | Glottolog 5.4, Hammarström, Forkel, Haspelmath & Bank (glottolog.org), `glottolog/glottolog-cldf` `cldf/languages.csv`; some names replaced by hand in `languages.toml` (`style_language`) | CC BY 4.0 | `pins.json` `files` (tag, sha256) |
+| Section headings, stanza gaps, paragraphs (where long chapters are cut into parts) | the BSB's layout, the bsb2usfm USJ release v5.20 | Public Domain | `pins.json` `releases` |
 | Verse text, tokenizer, fingerprint code | bcv-commons/bibles `tools/verse-text` 2.0.0, vendored in `vendor/verse_text/` | CC0 | commit in `pins.json` |
 
 **Credit line** (as the clause-lines cards ask):
