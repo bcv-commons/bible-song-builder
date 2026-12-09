@@ -93,7 +93,9 @@ def usj_layout(usj: dict) -> dict[str, set[tuple[int, int]]]:
         if marker.startswith("s") or marker in ("ms", "mr", "d"):
             pending_heading = True
             continue
-        opens_with_verse = bool(content) and isinstance(content[0], dict) and content[0].get("type") == "verse"
+        # the bsb2usfm USJ opens each paragraph with a space before its verse marker: [" ", {verse}, ...]
+        lead = next((x for x in content if not (isinstance(x, str) and not x.strip())), None)
+        opens_with_verse = isinstance(lead, dict) and lead.get("type") == "verse"
         verse_nums = [int(first_number(x["number"])) for x in content
                       if isinstance(x, dict) and x.get("type") == "verse"]
         if opens_with_verse:
