@@ -12,7 +12,7 @@ Style: this chapter's own (PSA_136.style.txt): praise (+ "triumphant, anthemic, 
 Shortened or paraphrased: nothing; every line is the edition's text, verbatim.
 Text: BSB, Public Domain (berean.bible, 2023-04-30).
 Structure: bcv-commons/hebrew-clause-lines v0.3, passage-facts v0.3.4, clause-connectives v0.1 and clause-columns v1.2, CC BY-SA 4.0 (bcv-commons; MACULA, Clear Bible / Biblica, CC BY 4.0; MAM, unfoldingWord ULT, UBS dictionaries, CC BY-SA 4.0).
-Alignment: bcv-commons/full-alignments-manual v1.1, layer eng_BSB+manual+bsb-tables (BSB translation tables, CC0), on the source word index of bcv-commons/part-alignments @ba87e308bb (CC BY 4.0).
+Alignment: bcv-commons/full-alignments-manual v1.1, layer eng_BSB+manual+bsb-tables (BSB translation tables, CC0), on the source word index of bcv-commons/part-alignments @878dc80cf8 (CC BY 4.0).
 Mood: Adapted from Tyndale Open Study Notes. The original work by Tyndale House Publishers is available for free at http://www.tyndaleopenresources.com. Changes: only a type code is taken from each psalm introduction, by fixed keyword rules (shoresh/macula/tyndale.py); no text is copied (CC BY-SA 4.0)
 Mood: what the Hebrew commentators call the psalm: bcv-commons/hebrew-commentary-terms v0.1, CC BY-SA 4.0 (commentaries from Sefaria, https://www.sefaria.org, Public Domain or CC0)
 Mood: their statements read by a model: bcv-commons/hebrew-commentary-terms-model v0.1, CC BY-SA 4.0 (model output, claude-opus-5-5, no human check)

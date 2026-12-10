@@ -124,13 +124,22 @@ export async function loadAlignment(files, edition, book, fileHash, chapterFps =
 
 /** Per spine verse: tokens [[key, lexeme, content, carrier], ...] (the source words) and unit_token
  *  [token, ...] (the word each part belongs to; a link's srcOrd indexes it). align.part_index */
-export async function partIndex(files, book) {
-    const ix = await files.json(PARTS, `_index/${book}.json`);
-    if (ix !== null) return ix;
-    // until the pin reaches anaf's two-file index (2026-12-10): the one-file index of before
-    const old = await files.json(PARTS, `_index/${book}_parts.json`);
-    if (old === null) return null;
-    return Object.fromEntries(Object.entries(old).map(([ref, v]) => [ref, { tokens: v.tokens, unit_token: v.units.map((u) => u[3]) }]));
+export function partIndex(files, book) {
+    // asked for by loadAlignment, lexemeKeys and sourceWords: fetched once per files object and book
+    let byBook = indexCache.get(files);
+    if (!byBook) { byBook = new Map(); indexCache.set(files, byBook); }
+    if (!byBook.has(book)) {
+        const p = fetchPartIndex(files, book);
+        byBook.set(book, p);
+        p.catch(() => byBook.delete(book));       // a failed fetch is tried again next time
+    }
+    return byBook.get(book);
+}
+
+const indexCache = new WeakMap();
+
+function fetchPartIndex(files, book) {
+    return files.json(PARTS, `_index/${book}.json`);
 }
 
 /** compact-alignments' _index from the part index: per verse the content words' keys (a compact

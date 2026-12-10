@@ -159,13 +159,7 @@ def _load_text(edition: str, book: str, file_hash: str, chapter_fps: dict[int, s
 def part_index(book: str) -> dict[str, dict]:
     """Per spine verse: ``tokens`` [[key, lexeme, content, carrier], ...] (the source words) and
     ``unit_token`` [token, ...] (the word each part belongs to; a link's srcOrd indexes it)."""
-    try:
-        return fetch.hf_json(PARTS, f"_index/{book}.json")
-    except fetch.NotFound:
-        pass
-    # until the pin reaches anaf's two-file index (2026-12-10): the one-file index of before
-    old = fetch.hf_json(PARTS, f"_index/{book}_parts.json")
-    return {ref: {"tokens": v["tokens"], "unit_token": [u[3] for u in v["units"]]} for ref, v in old.items()}
+    return fetch.hf_json(PARTS, f"_index/{book}.json")
 
 
 @lru_cache(maxsize=4)

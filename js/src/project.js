@@ -10,7 +10,7 @@ import { chapterMarks, settingVerses } from './textforms.js';
 import * as partsJs from './parts.js';
 import { cvC, cvKey, fmtCv, pyLen, removePrefix, sortedNums } from './util.js';
 
-export const VERSION = '0.5.0';
+export const VERSION = '0.5.1';
 const PLAN_SCHEMA_MAJOR = '1';
 
 /** What half 2 reads for edition chapter c: the plans of the spine chapters spineChapters names

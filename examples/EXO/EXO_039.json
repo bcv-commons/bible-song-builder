@@ -68,7 +68,7 @@
   "part-alignments": {
    "repo": "bcv-commons/part-alignments",
    "tag": null,
-   "revision": "ba87e308bbcb58e8a51f563c9b6faa933e939156",
+   "revision": "878dc80cf8414d4f5b7e4fe4fa9a1830bdc23876",
    "licence": "CC BY 4.0",
    "credit": "bcv-commons/part-alignments (anaf, on bcv-commons/word-parts v1.1)",
    "_use": "the source word index (_index/<BOOK>.json), every edition's links, verse maps, _fingerprints.txt, manifest.json"
@@ -112,7 +112,7 @@
    "licence": "CC BY-SA 4.0 (model output, claude-opus-5-5, no human check)"
   }
  },
- "bible-song-builder": "0.5.0",
+ "bible-song-builder": "0.5.1",
  "sections": [
   {
    "label": "Verse 1",
