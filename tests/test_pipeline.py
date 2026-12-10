@@ -582,7 +582,41 @@ class TestPlan(unittest.TestCase):
         self.assertEqual(profiles.language_style("ind"), ("sung in Indonesian, ", ""))     # languages.toml
         self.assertEqual(profiles.language_style("eng"), ("", ""))                         # language_skip
         self.assertEqual(profiles.language_style("qaa"), ("", ""))                         # no name
+        self.assertEqual(profiles.language_style("gsw", "Bernese Swiss German"),             # the edition's own
+                         ("sung in Bernese Swiss German, ", ""))
+        self.assertEqual(profiles.language_style("eng", "English"), ("", ""))              # still skipped
         self.assertFalse(profiles.for_book("BSB", "RUT").style.startswith("sung in"))
+
+    def test_psalm_titles(self):
+        """A psalm's title rows: a whole verse the English numbering leaves out (3:1, 51:1-2), or the
+        start of verse 1 through its heading terms (23:1 מִזְמוֹר לְדָוִד); none in Psalm 1."""
+        rows = structure.clause_lines("PSA", {1, 3, 23, 51})
+        titles = plan.psalm_titles("PSA", rows, structure.passage_facts("PSA"))
+        verses = lambda c: sorted({(r["verse"], r["seg"]) for r in rows if r["chapter"] == c and r["words"][0] in titles})  # noqa: E731
+        self.assertEqual(verses(1), [])
+        self.assertEqual({v for v, _ in verses(3)}, {1})
+        self.assertEqual({v for v, _ in verses(51)}, {1, 2})
+        self.assertEqual(verses(23), [(1, 1)])
+        self.assertEqual(plan.psalm_titles("JHN", [], []), set())
+
+    def test_sentence_tail(self):
+        """A line does not end with one or two words after a sentence mark (studio, gsw PSA 23)."""
+        import re
+        from bible_song_builder.edition import Verse
+        def verse(text):
+            spans = [m.span() for m in re.finditer(r"[^\s.,;:!?]+", text)]
+            return Verse(1, 1, text, [text[a:b] for a, b in spans], spans)
+        strong = set(".;:!?")
+        v = verse("E Psalm vom David. Der HERR isch my Hirt, mir fählt nüüt.")
+        self.assertEqual(lines._tail_start(v, 5, 0, strong, 2), 4)        # "Der" opens the line
+        self.assertEqual(lines._tail_start(v, 4, 0, strong, 2), 4)        # already at the mark
+        self.assertEqual(lines._tail_start(v, 10, 0, strong, 2), 10)      # a comma is no sentence mark
+        v = verse("vor de Ouge vo myne Finde. Du hesch my Chopf mit Öl gsalbet")
+        self.assertEqual(lines._tail_start(v, 8, 0, strong, 2), 6)        # two words
+        self.assertEqual(lines._tail_start(v, 8, 0, strong, 1), 8)        # more than n: stays
+        v = verse("Do hat Gott gesaht: Es soll Licht werre!")
+        self.assertEqual(lines._tail_start(v, 5, 0, strong, 2), 4)
+        self.assertEqual(lines._tail_start(v, 5, 4, strong, 2), 5)        # the line before keeps a word
 
     def test_strip_marks(self):
         """Quotation marks and brackets left out of the lyrics, the words kept; apostrophes stay; a

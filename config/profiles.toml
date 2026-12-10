@@ -23,8 +23,10 @@ family_tag = "[Mood: {words}]"
 
 # The sung language opens every style line, so Suno does not have to guess it from the lyrics
 # ("sung in Tok Pisin, acoustic folk ballad, ..."). {language} is the language's English name:
-# languages.toml [<iso>] style_language where set (there, "" names none), else Glottolog's name
-# (pins.json files.glottolog-languages, credited in the notes). "" turns it off everywhere.
+# the edition's own language_name where it has one (pins.json editions, or given by the caller:
+# "Bernese Swiss German", where Glottolog says "Central Alemannic"), else languages.toml [<iso>]
+# style_language where set (there, "" names none), else Glottolog's name (pins.json
+# files.glottolog-languages, credited in the notes). "" turns it off everywhere.
 language_style = "sung in {language}"
 
 # Languages Suno knows well from their lyrics alone: not named (ISO 639-3 codes).

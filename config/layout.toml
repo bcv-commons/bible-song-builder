@@ -109,6 +109,14 @@ poetry = "clauses+halves"
 #   "never"    lines start at the first linked word
 pull_unaligned = "compact"
 
+# A line does not end with a few words after a sentence mark (the marks of [text]
+# clause_end_punctuation that are not comma_punctuation: . ; : ! ?). Such words open the next
+# clause but stay behind where they have no link, or a link into the clause before
+# ("E Psalm vom David. Der | HERR isch my Hirt" -> "... David. | Der HERR isch my Hirt";
+# 'gesaht: Es | soll Licht werre!' puts "Es" in God's line). Up to this many words move to the
+# next line; 0 turns it off.
+sentence_tail_words = 2
+
 
 [stanzas]
 # A stanza longer than this many lines is split at verse starts: into as few stanzas as fit,

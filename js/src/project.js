@@ -3,14 +3,14 @@
 // plan.ChapterPlan. Every input is passed in; nothing is fetched here.
 import { castName, profileFor } from './config.js';
 import { spineToEdition } from './align.js';
-import { buildLines, countUnits, phrase, speakerHits, speakerLabels, stanzas } from './lines.js';
+import { buildLines, countUnits, isTitle, phrase, speakerHits, speakerLabels, stanzas } from './lines.js';
 import { applyOverrides, chapterStyle, editionMoods, familyWords, sectionMoods, sourceCredits, spanConfig, spanSectionMoods, withReadings } from './moods.js';
 import { range, render, sections } from './render.js';
 import { chapterMarks, settingVerses } from './textforms.js';
 import * as partsJs from './parts.js';
 import { cvC, cvKey, fmtCv, pyLen, removePrefix, sortedNums } from './util.js';
 
-export const VERSION = '0.5.1';
+export const VERSION = '0.5.2';
 const PLAN_SCHEMA_MAJOR = '1';
 
 /** What half 2 reads for edition chapter c: the plans of the spine chapters spineChapters names
@@ -51,7 +51,7 @@ export function withDefaults(cfg, edition, args = {}) {
 }
 
 /** The book-level work, once per book: speakers, profile, chapter moods.
- *  edition: {name, iso, licence, full_layer, compact_edition, verse_map}; bt: loadBookText();
+ *  edition: {name, iso, licence, full_layer, compact_edition, verse_map, language_name?}; bt: loadBookText();
  *  al: loadAlignment(); bookPlan: plan/<BOOK>/<BOOK>.json; vmap: verseMap();
  *  lexemes: lexemeKeys(), for the edition's words of the section moods (optional). */
 export function prepareBook({ cfg, edition, book, bt, al, bookPlan, vmap, lexemes = null, args = {} }) {
@@ -119,10 +119,12 @@ export function projectChapter(ctx, chapter, plan) {
     const mood = ctx.moods.get(chapter) || null;
     const layout = cfg.layout(edition);
     const marks = chapterMarks(plan.facts, plan.rows, al, chapter, layout);
-    const lyricLines = buildLines(cfg, bt, chapter, plan.rows, al, speakerLabels(ctx.speakers, chapter), toEd, {
+    const allLines = buildLines(cfg, bt, chapter, plan.rows, al, speakerLabels(ctx.speakers, chapter), toEd, {
         minTokens: args.min_words, marks, poetry: (layout.lines || {}).poetry ?? 'clauses+halves', textCfg: layout.text,
-        pull: pullUnaligned(layout, al),
+        pull: pullUnaligned(layout, al), tailWords: (layout.lines || {}).sentence_tail_words ?? 0,
     });
+    const titleLines = allLines.filter(isTitle);         // a psalm title in the verses: not sung
+    const lyricLines = allLines.filter((ln) => !isTitle(ln));
     const elsewhere = new Map();
     for (const ln of lyricLines) if (ln.speaker && ln.speaker.pointer) elsewhere.set(ln.speaker.id, ln.speaker);
 
@@ -158,6 +160,9 @@ export function projectChapter(ctx, chapter, plan) {
 
     const titles = sortedNums(bt.titles.keys()).filter((k) => cvC(k) === chapter);
     const notes = titles.map((k) => `Superscription before ${fmtCv(k)} (not sung): ${bt.titles.get(k)}`);
+    if (titleLines.length) {
+        notes.push(`Superscription, ${fmtCv(titleLines[0].cv)} (not sung): ` + titleLines.map((ln) => ln.text).join(' '));
+    }
     if ((layout.psalms || {}).heading_terms ?? true) {
         if (marks.headingTerms.length) {
             const term = (code) => {
@@ -232,7 +237,7 @@ export function projectChapter(ctx, chapter, plan) {
         style, own_style: ownStyle,
         mood: mood ? { mood: mood.mood, basis: mood.basis, evidence: mood.evidence, instruments: [...mood.instruments] } : null,
         text_fingerprint: bt.fingerprint,
-        superscription: titles.length ? bt.titles.get(titles[0]) : null,
+        superscription: titles.length ? bt.titles.get(titles[0]) : (titleLines.map((ln) => ln.text).join(' ') || null),
         alignment: { kind: al.kind, layer: al.layer, file: al.file },
         pins: cfg.pins.huggingface, 'bible-song-builder': VERSION,
         sections: secs.map((s) => ({

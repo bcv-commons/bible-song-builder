@@ -93,6 +93,11 @@ unlinked words hold punctuation, the line starts after the strongest mark among 
 starts at its opening quotation mark even when the narrator's clause has a stray link inside it (λέγων, "saying",
 which many editions leave out, linked to the quote's first word). No function-word links are needed for either.
 
+In every edition, a line does not end with one or two words after a sentence mark (. ; : ! ?): such words open
+the next clause, but stay behind where they have no link or a link into the clause before ("E Psalm vom David.
+Der | HERR isch my Hirt" becomes "… David. | Der HERR isch my Hirt"; "gesaht: Es | soll Licht werre!" puts "Es"
+in God's line). `layout.toml [lines] sentence_tail_words` sets how many (2; 0 turns it off).
+
 The library is a port of the Python projection (`bible_song_builder/__main__.py` and the modules it calls), kept
 identical: `make test-js` builds `examples/` with it byte for byte. It uses the vendored JavaScript of
 `tools/verse-text` 2.0.0 (`vendor/verse_text/js/`) for verse text, tokens and fingerprints. Node 20 or later.
@@ -195,8 +200,10 @@ the notes file (`Voices: [Female Vocal] Naomi, Ruth; [Female Choir] two daughter
 **song**. If song and poetic lines (`fm.ms.lines`, `fm.ed.*`, `fm.tr.poetry`) together reach half, it is
 **poetry** (sung verses). Otherwise it is **prose** (narrative ballad). The setting only shapes the
 sections; the style line comes from the book's profile, so a book sounds the same in every chapter. It
-opens with the sung language ("sung in Tok Pisin, …"), so Suno need not guess it from the lyrics: the English
-name from Glottolog, or `languages.toml` `style_language`; not for the languages Suno knows well
+opens with the sung language ("sung in Tok Pisin, …"), so Suno need not guess it from the lyrics: the edition's
+own `language_name` where the caller gives one (pins.json `editions`, or the JS `edition` object: "Bernese Swiss
+German", where Glottolog says "Central Alemannic"), else `languages.toml` `style_language`, else the English name
+from Glottolog; not for the languages Suno knows well
 (`profiles.toml` `language_skip`: English, Spanish, Portuguese, French, German, Italian, Dutch, Russian,
 Japanese, Korean).
 
@@ -219,7 +226,9 @@ apostrophes stay (Naomi’s, l’homme); a language that writes a letter with �
 starts after narration in an edition aligned by content words only, it starts after a colon that introduces
 it, also when a quotation mark opens later (an inner quotation: Schlachter John 1:23 "Er sprach: | Ich bin
 «eine Stimme …»"; `speech_intro_punctuation`). The notes file gives each section's verse
-range, the superscription and the psalm-heading terms (`fm.ps.*`: for the leader, the instruments, the
+range, the superscription (not sung: a `\d` title, or the plan's `title` rows where the edition prints the title
+in its verses, as a verse of its own or at the start of verse 1; where the title's words have no link, it ends
+before the sentence that holds the psalm's first linked clause) and the psalm-heading terms (`fm.ps.*`: for the leader, the instruments, the
 tune), the selahs and any one-letter-per-verse acrostic (all noted, not sung), the credits, and a warning when the lyrics run past
 `--max-chars` (default 5000), so you know to shorten them. Any shortening done later should be listed
 there.

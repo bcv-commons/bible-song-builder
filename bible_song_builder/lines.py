@@ -173,6 +173,60 @@ def _joined(v, t: int, joiners: set[str]) -> bool:
     return bool(gap) and all(c in joiners for c in gap)
 
 
+def _tail_start(v: Verse, s: int, lo: int, strong: set[str], n: int) -> int:
+    """Line start ``s`` moved back over the 1 to ``n`` words that follow a sentence mark (. ; : ! ?)
+    at the end of the line before (which starts at token ``lo`` and keeps at least one word):
+    "E Psalm vom David. Der | HERR isch my Hirt" -> "E Psalm vom David. | Der HERR isch my Hirt",
+    'Do hat Gott gesaht: Es | soll Licht werre!' -> 'gesaht: | Es soll Licht werre!'. Such words
+    open the next clause; they stay behind where they have no link or are linked elsewhere."""
+    gap = lambda i: v.text[v.spans[i - 1][1]:v.spans[i][0]]  # noqa: E731
+    if s <= 0 or any(c in strong for c in gap(s)):
+        return s
+    for i in range(s - 1, max(lo, s - 1 - n), -1):
+        if i <= lo:
+            break
+        if any(c in strong for c in gap(i)):
+            return i
+    return s
+
+
+def _title_end(v: Verse, trow: dict, rows: list[dict], al: Alignment, cv: tuple[int, int],
+               strong: set[str]) -> tuple[int, dict | None]:
+    """(where a psalm's title ends in its verse, the psalm's first clause after it): the title ends
+    before the sentence that holds the first linked word of the first clause after it with a link
+    in this verse (Psalm 18 "... aus der Hand
+    Sauls. | Er sprach:"); 0 if that word is not in this verse or no sentence mark stands before it.
+    Where sentence marks part the clause's links into groups, the clause is the group with the most
+    links (the later one on a tie); the others are strays, title words linked into the psalm. A
+    title's words may have links into the psalm, or none, so its own lines cannot tell where it
+    ends."""
+    rest = [r for r in rows if r["chapter"] == trow["chapter"] and not r.get("title")]
+    body = rest[0] if rest else None
+    pos = sorted(next((p for r in rest if (p := _row_targets(r, al).get(cv))), ()))
+    if not pos:
+        return 0, body
+    marked = lambda i: any(c in strong for c in v.text[v.spans[i - 1][1]:v.spans[i][0]])  # noqa: E731
+    groups = [[pos[0]]]
+    for a, b in zip(pos, pos[1:]):
+        if any(marked(i) for i in range(a + 1, b + 1)):
+            groups.append([])
+        groups[-1].append(b)
+    first = max(groups, key=lambda g: (len(g), g[0]))[0]
+    cut = max((i for i in range(1, first + 1) if marked(i)), default=0)
+    # a sentence with one link of the psalm, then one with none: the link was a stray, both are title
+    # ("Mit Saitenspiel. Ein Psalm Davids. | Antworte mir": "Saitenspiel" linked to the psalm's verse 2)
+    linked = set().union(*(t.get(cv, set()) for r in rows if not r.get("title") for t in [_row_targets(r, al)]))
+    ends = [i for i in range(1, len(v.tokens)) if marked(i)] + [len(v.tokens)]
+    while True:
+        e1 = next(i for i in ends if i > cut)
+        e2 = next((i for i in ends if i > e1), None)
+        if (e2 is None or len({p for p in linked if cut <= p < e1}) != 1
+                or any(e1 <= p < e2 for p in linked) or not any(p >= e2 for p in linked)):
+            break
+        cut = e2
+    return cut, body
+
+
 def _speech_colon(v: Verse, s: int, lo: int, own, colons: set) -> int | None:
     """The token after a speech-introducing colon (layout.toml [text] speech_intro_punctuation) in the
     run of unlinked words before token ``s`` (after token ``lo``), the nearest to ``s``; None if
@@ -277,16 +331,22 @@ def phrase(bt: BookText, cv: tuple[int, int], pos: set[int], max_tokens: int = 6
     return s or None
 
 
+def is_title(ln: LyricLine) -> bool:
+    """The line is a psalm's title (plan row ``title``): not sung."""
+    return bool(ln.row and ln.row.get("title"))
+
+
 def merge_short(lines: list[LyricLine], min_tokens: int, count: str = "words") -> list[LyricLine]:
     """Join a line of fewer than ``min_tokens`` words to the next line of the same verse and
     voice, else to the previous one. Only whole lines are joined; no text changes. A refrain
     line joins only refrain lines of the same refrain, and nothing joins across the start of
-    an acrostic letter."""
+    an acrostic letter or a psalm title's end."""
     def n_tok(ln: LyricLine) -> int:
         return count_units(ln.text, count)
 
     def same(a: LyricLine, b: LyricLine) -> bool:     # may a and the following b be one line?
-        return a.cv == b.cv and a.quote == b.quote and a.refrain == b.refrain and b.acrostic is None
+        return (a.cv == b.cv and a.quote == b.quote and a.refrain == b.refrain and b.acrostic is None
+                and is_title(a) == is_title(b))
 
     def join(a: LyricLine, b: LyricLine) -> LyricLine:
         return replace(a, text=f"{a.text} {b.text}", para_end=a.para_end or b.para_end,
@@ -400,7 +460,7 @@ def speaker_labels(hits: dict, chapter: int | None = None) -> dict[str, Speaker]
 def build_lines(bt: BookText, chapter: int, rows: list[dict], al: Alignment,
                 speakers: dict[str, Speaker], vmap_cv, min_tokens: int = 3,
                 marks: Marks | None = None, poetry: str = "clauses+halves",
-                text_cfg: dict | None = None, pull: bool = False) -> list[LyricLine]:
+                text_cfg: dict | None = None, pull: bool = False, tail_words: int = 0) -> list[LyricLine]:
     """Lyric lines of an edition chapter; ``para_end`` is set on a line in which a
     ``para_end`` clause line ends.
 
@@ -411,7 +471,10 @@ def build_lines(bt: BookText, chapter: int, rows: list[dict], al: Alignment,
 
     ``pull``: a clause's line start moves back over the unaligned words just before it ("when the |
     judges ruled" -> "| when the judges ruled"), up to an aligned word or the line before; where
-    the run holds punctuation, the line starts at its strongest mark (_pull_start). For alignments of content words only (compact), where function words have no link."""
+    the run holds punctuation, the line starts at its strongest mark (_pull_start). For alignments of content words only (compact), where function words have no link.
+
+    ``tail_words``: a line does not end with up to this many words after a sentence mark; they
+    start the next line (_tail_start). 0: off."""
     marks = marks or Marks()
     text_cfg = text_cfg or {}
     opening = line_start_rule(text_cfg)
@@ -460,10 +523,21 @@ def build_lines(bt: BookText, chapter: int, rows: list[dict], al: Alignment,
             sid = top_speaker[q]
         return q, (speakers.get(sid) if sid else None) or Speaker(sid, None, cast.voice_of(sid, None))
 
+    # a psalm title (plan row "title"): its own verse, or one the edition leaves unnumbered and
+    # prints at the start of verse 1 ("Ein Psalm Davids. Der HERR ist mein Hirte")
+    title_rows = [r for r in rows if r.get("title")]
+    unnumbered = {r["chapter"] for r in title_rows if vmap_cv((r["chapter"], r["verse"])) is None}
+    strong = ends - commas
+
     lines: list[LyricLine] = []
     for v in verses:
         cv = (v.chapter, v.verse)
         cand = breaks.get(cv, {})
+        trow = None
+        if cv not in bt.titles:
+            trow = next((r for r in verse_rows.get(cv, []) if r.get("title")), None)
+            if trow is None and v.verse == 1 and v.chapter in unnumbered:
+                trow = next(r for r in title_rows if r["chapter"] == v.chapter)
         if al.kind == "none" or v.spans is None or not cand:
             # one line per verse; its voice is the voice of most of the verse's clause lines
             vr = verse_rows.get(cv, [])
@@ -522,10 +596,32 @@ def build_lines(bt: BookText, chapter: int, rows: list[dict], al: Alignment,
                     if s != t:
                         moved[s] = moved.get(t, t)
                 starts = whole
+            if tail_words:                     # not "David. Der | HERR isch my Hirt"
+                keep = marks.breaks.get(cv, set())
+                tails: list[int] = []
+                for t in starts:
+                    s = t if t in keep else _tail_start(v, t, tails[-1] if tails else -1, strong, tail_words)
+                    tails.append(s)
+                    if s != t:
+                        moved[s] = moved.get(t, t)
+                starts = tails
+            cut, body = _title_end(v, trow, rows, al, cv, strong) if trow else (0, None)
+            if cut:                            # the title: one line before the psalm's first clause
+                starts = [0, cut, *(x for x in starts if x > cut)]
+                moved[cut] = moved.get(cut, cut)
             prev_row = None
             first = len(lines)
             for t, piece in _slice(v, starts, opening):
                 r = cand.get(moved.get(t, t)) or owner.get(cv, {}).get(t) or prev_row
+                nxt = next((x for x in starts if x > t), len(v.tokens))
+                if t < cut:
+                    r = trow
+                elif (r is None and t == 0 and trow
+                        and (nxt == len(v.tokens) or any(c in strong for c in v.text[v.spans[nxt - 1][1]:v.spans[nxt][0]]))):
+                    r = trow                       # the title's words have no link: the verse's first sentence
+                if r and r.get("title") and t >= cut:   # a title's line, unless the psalm's words are in it
+                    r = next((o for p in range(t, nxt) if (o := owner.get(cv, {}).get(p)) and not o.get("title")),
+                             body if cut else r)        # after the title's end: the psalm's
                 prev_row = r
                 qq, sp = voice(r)
                 lines.append(LyricLine(cv, piece, t, qq, sp, r["seg"] if r else None,

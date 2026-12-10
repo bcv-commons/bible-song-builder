@@ -53,6 +53,48 @@ function rowTargets(row, al) {
     return out;
 }
 
+/** [where a psalm's title ends in its verse, the psalm's first clause after it] (lines._title_end) */
+function titleEnd(v, trow, rows, al, cv, strong) {
+    const rest = rows.filter((r) => r.chapter === trow.chapter && !r.title);
+    const body = rest.length ? rest[0] : null;
+    let pos = [];
+    for (const r of rest) {
+        const p = rowTargets(r, al).get(cv);
+        if (p && p.size) { pos = [...p].sort((a, b) => a - b); break; }
+    }
+    if (!pos.length) return [0, body];
+    const marked = (i) => [...v.text.slice(v.spans[i - 1][1], v.spans[i][0])].some((c) => strong.has(c));
+    const groups = [[pos[0]]];
+    for (let k = 1; k < pos.length; k++) {
+        let split = false;
+        for (let i = pos[k - 1] + 1; i <= pos[k]; i++) if (marked(i)) { split = true; break; }
+        if (split) groups.push([]);
+        groups[groups.length - 1].push(pos[k]);
+    }
+    let best = groups[0];
+    for (const g of groups) if (g.length > best.length || (g.length === best.length && g[0] > best[0])) best = g;
+    let cut = 0;
+    for (let i = 1; i <= best[0]; i++) if (marked(i)) cut = i;
+    // a sentence with one link of the psalm, then one with none: the link was a stray, both are title
+    const linked = new Set();
+    for (const r of rows) {
+        if (r.title) continue;
+        for (const p of rowTargets(r, al).get(cv) || []) linked.add(p);
+    }
+    const ends = [];
+    for (let i = 1; i < v.tokens.length; i++) if (marked(i)) ends.push(i);
+    ends.push(v.tokens.length);
+    for (;;) {
+        const e1 = ends.find((i) => i > cut);
+        const e2 = ends.find((i) => i > e1);
+        const inA = [...linked].filter((p) => cut <= p && p < e1).length;
+        if (e2 === undefined || inA !== 1 || [...linked].some((p) => e1 <= p && p < e2)
+            || ![...linked].some((p) => p >= e2)) break;
+        cut = e2;
+    }
+    return [cut, body];
+}
+
 /** Move a line start back over the punctuation before its first word that belongs to it (lines._cut_start) */
 function cutStart(text, start, [kind, marks]) {
     if (kind === 'list') {
@@ -109,6 +151,19 @@ function pullStart(v, t, lo, own, rule, ends, commas) {
         if (k && k >= best) { best = k; at = i; }
     }
     return at;
+}
+
+/** Line start s moved back over the 1 to n words that follow a sentence mark (. ; : ! ?) at the
+ *  end of the line before, which starts at token lo and keeps at least one word: "E Psalm vom
+ *  David. Der | HERR isch my Hirt" -> "David. | Der HERR ..." (lines._tail_start) */
+function tailStart(v, s, lo, strong, n) {
+    const gap = (i) => v.text.slice(v.spans[i - 1][1], v.spans[i][0]);
+    const has = (g) => [...g].some((c) => strong.has(c));
+    if (s <= 0 || has(gap(s))) return s;
+    for (let i = s - 1; i > Math.max(lo, s - 1 - n); i--) {
+        if (has(gap(i))) return i;
+    }
+    return s;
 }
 
 /** Token t is a later piece of the word before it: only joining marks stand between them (lines._joined) */
@@ -196,8 +251,12 @@ export function phrase(cfg, bt, cv, pos, maxTokens = 6) {
 /** Join a line of fewer than minTokens words to the next line of the same verse and voice, else
  *  to the previous one. A refrain line joins only lines of the same refrain; nothing joins across
  *  the start of an acrostic letter. */
+/** The line is a psalm's title (plan row `title`): not sung (lines.is_title) */
+export const isTitle = (ln) => Boolean(ln.row && ln.row.title);
+
 export function mergeShort(lines, minTokens, mode = 'words') {
-    const same = (a, b) => a.cv === b.cv && a.quote === b.quote && a.refrain === b.refrain && b.acrostic === null;
+    const same = (a, b) => a.cv === b.cv && a.quote === b.quote && a.refrain === b.refrain && b.acrostic === null
+        && isTitle(a) === isTitle(b);
     const join = (a, b) => ({ ...a, text: `${a.text} ${b.text}`, para_end: a.para_end || b.para_end, selah: a.selah || b.selah });
     const out = [...lines];
     let i = 0;
@@ -324,7 +383,7 @@ export function speakerLabels(hits, chapter = null) {
 }
 
 /** Lyric lines of an edition chapter (lines.build_lines) */
-export function buildLines(cfg, bt, chapter, rows, al, speakers, vmapCv, { minTokens = 3, marks, poetry = 'clauses+halves', textCfg = null, pull = false } = {}) {
+export function buildLines(cfg, bt, chapter, rows, al, speakers, vmapCv, { minTokens = 3, marks, poetry = 'clauses+halves', textCfg = null, pull = false, tailWords = 0 } = {}) {
     textCfg = textCfg || {};
     const opening = lineStartRule(textCfg);
     const ownEnds = new Set(textCfg.clause_end_punctuation || '');
@@ -377,10 +436,21 @@ export function buildLines(cfg, bt, chapter, rows, al, speakers, vmapCv, { minTo
         return [q, (sid ? speakers.get(sid) : null) || speaker(sid, null, voiceOf(cfg, sid, null))];
     };
 
+    // a psalm title (plan row "title"): its own verse, or one the edition leaves unnumbered and
+    // prints at the start of verse 1 ("Ein Psalm Davids. Der HERR ist mein Hirte")
+    const titleRows = rows.filter((r) => r.title);
+    const unnumbered = new Set(titleRows.filter((r) => vmapCv(cvKey(r.chapter, r.verse)) === null).map((r) => r.chapter));
+    const strong = new Set([...ends].filter((c) => !commas.has(c)));
+
     const lines = [];
     for (const v of verses) {
         const cv = cvKey(v.chapter, v.verse);
         const cand = breaks.get(cv) || new Map();
+        let trow = null;
+        if (!bt.titles.has(cv)) {
+            trow = (verseRows.get(cv) || []).find((r) => r.title) || null;
+            if (!trow && v.verse === 1 && unnumbered.has(v.chapter)) trow = titleRows.find((r) => r.chapter === v.chapter);
+        }
         if (al.kind === 'none' || v.spans === null || !cand.size) {
             // one line per verse; its voice is the voice of most of the verse's clause lines
             const vr = verseRows.get(cv) || [];
@@ -439,10 +509,41 @@ export function buildLines(cfg, bt, chapter, rows, al, speakers, vmapCv, { minTo
                 }
                 starts = whole;
             }
+            if (tailWords) {                   // not "David. Der | HERR isch my Hirt"
+                const keep = new Set(marks.breaks.get(cv) || []);
+                const tails = [];
+                for (const t of starts) {
+                    const s = keep.has(t) ? t : tailStart(v, t, tails.length ? tails[tails.length - 1] : -1, strong, tailWords);
+                    tails.push(s);
+                    if (s !== t) moved.set(s, moved.has(t) ? moved.get(t) : t);
+                }
+                starts = tails;
+            }
+            const [cut, body] = trow ? titleEnd(v, trow, rows, al, cv, strong) : [0, null];
+            if (cut) {                         // the title: one line before the psalm's first clause
+                starts = [0, cut, ...starts.filter((x) => x > cut)];
+                if (!moved.has(cut)) moved.set(cut, cut);
+            }
             let prevRow = null;
             const first = lines.length;
             for (const [t, piece] of slice(v, starts, opening)) {
-                const r = cand.get(moved.has(t) ? moved.get(t) : t) || (owner.get(cv) || new Map()).get(t) || prevRow;
+                let r = cand.get(moved.has(t) ? moved.get(t) : t) || (owner.get(cv) || new Map()).get(t) || prevRow;
+                const nxt = starts.find((x) => x > t) ?? v.tokens.length;
+                if (t < cut) {
+                    r = trow;
+                } else if (!r && t === 0 && trow && (nxt === v.tokens.length
+                        || [...v.text.slice(v.spans[nxt - 1][1], v.spans[nxt][0])].some((c) => strong.has(c)))) {
+                    r = trow;                     // the title's words have no link: the verse's first sentence
+                }
+                if (r && r.title && t >= cut) {   // a title's line, unless the psalm's words are in it
+                    const own = owner.get(cv) || new Map();
+                    let found = null;
+                    for (let p = t; p < nxt; p++) {
+                        const o = own.get(p);
+                        if (o && !o.title) { found = o; break; }
+                    }
+                    r = found || (cut ? body : r);   // after the title's end: the psalm's
+                }
                 prevRow = r;
                 const [qq, sp] = voice(r);
                 lines.push(line(cv, piece, t, qq, sp, r ? r.seg : null, r ? clauseKey(r) : null, r || null));

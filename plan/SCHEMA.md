@@ -1,4 +1,4 @@
-# Song plan format, schema 1.2
+# Song plan format, schema 1.3
 
 A song plan is half 1 of bible-song-builder: what the Hebrew/Greek says about how a chapter is sung, keyed to the
 source and to no edition. Half 2 (the projection, `bible_song_builder/__main__.py`, later the JavaScript library)
@@ -18,6 +18,7 @@ readers may ignore; MAJOR grows when a field is removed or changes meaning.
 | 1.0 | First version (phase 2) |
 | 1.1 | `readings` (book) and `mood_spans` (chapter): passage-mood-spans-model (bible-song-builder 0.4.0) |
 | 1.2 | `breaks` (chapter) and `editions` (book): break candidates from hand-laid-out editions (bible-song-builder 0.4.6; thinned in 0.4.7) |
+| 1.3 | `title` (row): the lines of a psalm's title, not sung (bible-song-builder 0.5.2) |
 
 ## Keys and numbering
 
@@ -116,6 +117,7 @@ that are empty, false or zero are left out, except the first four.
 | `para_end`, `para_end_mam` | a paragraph of the Leningrad Codex / the MAM ends with this line |
 | `depth` | how deep the clause is embedded (absent: a top-level clause) |
 | `clause_key` | its clause key |
+| `title` | the line is part of a psalm's title (superscription), not sung (schema 1.3): a whole verse the English numbering leaves out (part-alignments' verse map: "PSA 3:1" -> "PSA 3:title"), or the start of verse 1 through the last line with a passage-facts heading term (`fm.ps.*` "heading: ...", Psalm 23:1 מִזְמוֹר לְדָוִד) |
 
 **Signals** (stanza breaks, `lines.break_strength`): `link` (clause-connectives, e.g. `episode`, `and_now`), `line`
 and `part_switch` (clause-columns). Greek καὶ ἐγένετο and Hebrew וַיְהִי with no actor are given `link: "episode"`.

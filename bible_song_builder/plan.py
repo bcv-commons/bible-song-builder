@@ -27,13 +27,13 @@ from pathlib import Path
 from . import __version__, cast, config, fetch, moods, structure, textforms
 from .edition import BOOKS
 
-SCHEMA = "1.2"
+SCHEMA = "1.3"
 ROOT = Path(__file__).resolve().parent.parent
 PLAN_DIR = ROOT / "plan"
 
 # clause-row fields half 2 reads (lines.py), kept only where they are set
 ROW_FIELDS = ("chapter", "verse", "seg", "line", "words", "quotation", "speaker_id", "para_end", "para_end_mam",
-              "depth", "clause_key")
+              "depth", "clause_key", "title")
 ALWAYS = {"chapter", "verse", "seg", "words"}
 # passage-facts fields half 2 reads (textforms.chapter_marks, structure.setting_verses)
 FACT_FIELDS = ("kind", "value", "first", "last", "layout", "halves", "letters")
@@ -55,6 +55,45 @@ def stamp() -> str:
 def _row(r: dict) -> dict:
     r = dict(r, speaker_id=cast.speaker_id(r), clause_key=structure.clause_key(r))
     return {k: r[k] for k in ROW_FIELDS if k in ALWAYS or r.get(k)}
+
+
+TITLE_SCHEME = "_index/_versification_eng+3JN1-14+REV12-17.json"   # part-alignments: its "C:title" verses
+
+
+def psalm_titles(book: str, rows: list[dict], facts: list[dict]) -> set[str]:
+    """The first word keys of the clause lines that are a psalm's title (superscription), not sung.
+    The Hebrew counts a title as verse 1 (and 2), where English numbering has none: a whole verse
+    is title where the English scheme leaves it unnumbered (part-alignments' verse map, from
+    TVTMS: "PSA 3:1" -> "PSA 3:title"). Else the title is the start of verse 1 (מִזְמוֹר לְדָוִד
+    יְהוָה רֹעִי, Psalm 23:1): its lines from the first one through the last that holds a heading
+    term of passage-facts (fm.ps.*, "heading: ..."; not selah, higgayon or halleluyah)."""
+    if book != "PSA":
+        return set()
+    vmap = fetch.hf_json("part-alignments", TITLE_SCHEME)["map"]
+    whole = {tuple(map(int, k.split(" ")[1].split(":"))) for k, v in vmap.items()
+             if k.startswith("PSA ") and v.endswith(":title")}
+    labels = textforms.codes()
+    heading = set()
+    for f in facts:
+        if f.get("value", "").startswith("fm.ps.") and labels.get(f["value"], "").startswith("heading"):
+            heading.add(f["first"]); heading.add(f["last"])
+    out: set[str] = set()
+    by_ch: dict[int, list[dict]] = {}
+    for r in rows:
+        by_ch.setdefault(r["chapter"], []).append(r)
+    for c, rs in by_ch.items():
+        n = 0
+        while n < len(rs) and (c, rs[n]["verse"]) in whole:
+            n += 1                                      # whole verses of title
+        last = n - 1
+        if n == 0:                                      # else the start of the first verse
+            for i, r in enumerate(rs):
+                if r["verse"] != rs[0]["verse"]:
+                    break
+                if heading & set(r["words"]):
+                    last = i
+        out |= {r["words"][0] for r in rs[:last + 1]}
+    return out
 
 
 def split_at_quote_starts(rows: list[dict]) -> list[dict]:
@@ -194,11 +233,13 @@ def build(book: str) -> tuple[dict, dict[int, dict]]:
     }
 
     labels = textforms.codes()
+    titles = psalm_titles(book, rows, facts)
     signals = structure.clause_signals(book)
     mood_facts, model_moods = moods.mood_spans(book, facts, spine, rows)
     chapters = {}
     for c in book_doc["chapters"]:
-        ch_rows = split_at_quote_starts([_row(r) for r in rows if r["chapter"] == c])
+        ch_rows = split_at_quote_starts([_row(dict(r, title=r["words"][0] in titles))
+                                         for r in rows if r["chapter"] == c])
         keys = [r["clause_key"] for r in ch_rows if r.get("clause_key")]
         chapters[c] = {
             "schema": SCHEMA, "kind": "chapter", "book": book, "chapter": c,

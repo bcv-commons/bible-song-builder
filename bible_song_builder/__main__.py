@@ -70,7 +70,10 @@ def build_chapter(book: str, chapter: int, ed: str, bt: edition.BookText, al: al
     marks = textforms.chapter_marks(facts, ch_rows, al, chapter, layout)
     lyric_lines = lines.build_lines(bt, chapter, ch_rows, al, lines.speaker_labels(speakers, chapter), to_ed, min_tokens=args.min_words,
                                     marks=marks, poetry=layout.get("lines", {}).get("poetry", "clauses+halves"),
-                                    text_cfg=layout.get("text"), pull=pull_unaligned(layout, al))
+                                    text_cfg=layout.get("text"), pull=pull_unaligned(layout, al),
+                                    tail_words=layout.get("lines", {}).get("sentence_tail_words", 0))
+    title_lines = [ln for ln in lyric_lines if lines.is_title(ln)]     # a psalm title in the verses: not sung
+    lyric_lines = [ln for ln in lyric_lines if not lines.is_title(ln)]
     is_nt = bp["testament"] == "nt"
     elsewhere = {ln.speaker.id: ln.speaker for ln in lyric_lines if ln.speaker and ln.speaker.pointer}
 
@@ -108,6 +111,9 @@ def build_chapter(book: str, chapter: int, ed: str, bt: edition.BookText, al: al
     secs, sec_moods = arrange()
 
     notes = [f"Superscription before {c}:{v} (not sung): {t}" for (c, v), t in sorted(bt.titles.items()) if c == chapter]
+    if title_lines:
+        notes.append(f"Superscription, {title_lines[0].cv[0]}:{title_lines[0].cv[1]} (not sung): "
+                     + " ".join(ln.text for ln in title_lines))
     if layout.get("psalms", {}).get("heading_terms", True):
         if marks.heading_terms:
             desc = cp.labels
@@ -196,7 +202,8 @@ def build_chapter(book: str, chapter: int, ed: str, bt: edition.BookText, al: al
         "mood": ({"mood": mood.mood, "basis": mood.basis, "evidence": mood.evidence,
                   "instruments": list(mood.instruments)} if mood else None),
         "text_fingerprint": bt.fingerprint,
-        "superscription": next((t for (c, _), t in sorted(bt.titles.items()) if c == chapter), None), "alignment": {"kind": al.kind, "layer": al.layer, "file": al.file},
+        "superscription": next((t for (c, _), t in sorted(bt.titles.items()) if c == chapter),
+                               " ".join(ln.text for ln in title_lines) or None), "alignment": {"kind": al.kind, "layer": al.layer, "file": al.file},
         "pins": fetch.pins()["huggingface"], "bible-song-builder": __version__,
         "sections": [{
             "label": s.label, "sung": s.sung,

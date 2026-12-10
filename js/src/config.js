@@ -38,11 +38,14 @@ export class Config {
     }
 
     /** [the style line's opening words naming the sung language ("sung in Tok Pisin, "), Glottolog's
-     *  credit where the name is Glottolog's], or ['', ''] (profiles.language_style) */
-    languageStyle(iso) {
+     *  credit where the name is Glottolog's], or ['', ''] (profiles.language_style). given: the
+     *  edition's own name for its language (edition.language_name: "Bernese Swiss German"),
+     *  used before the others */
+    languageStyle(iso, given = null) {
         const profs = this.toml('profiles.toml');
         const form = profs.language_style ?? '';
         if (!iso || !form || (profs.language_skip || []).includes(iso)) return ['', ''];
+        if (given) return [`${form.replaceAll('{language}', given)}, `, ''];
         const own = this.language(iso).style_language;
         if (own !== undefined && own !== null) return [own ? `${form.replaceAll('{language}', own)}, ` : '', ''];
         const name = (this.bundle.language_names || {})[iso];
@@ -136,7 +139,7 @@ export function profileFor(cfg, edition, book, profile = null, lead = null) {
     const suffix = ed.style_suffix || '';
     const base = pick.style || p.style;
     const feel = pick.style ? '' : (p.feel || '');      // only for a chapter without a mood
-    const [language, languageCredit] = cfg.languageStyle(edition.iso);
+    const [language, languageCredit] = cfg.languageStyle(edition.iso, edition.language_name);
     return {
         name, lead, style: language + base + (feel ? `, ${feel}` : '') + suffix,
         language, language_credit: languageCredit,
