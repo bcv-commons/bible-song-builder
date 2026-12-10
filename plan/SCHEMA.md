@@ -1,4 +1,4 @@
-# Song plan format, schema 1.3
+# Song plan format, schema 1.4
 
 A song plan is half 1 of bible-song-builder: what the Hebrew/Greek says about how a chapter is sung, keyed to the
 source and to no edition. Half 2 (the projection, `bible_song_builder/__main__.py`, later the JavaScript library)
@@ -19,6 +19,7 @@ readers may ignore; MAJOR grows when a field is removed or changes meaning.
 | 1.1 | `readings` (book) and `mood_spans` (chapter): passage-mood-spans-model (bible-song-builder 0.4.0) |
 | 1.2 | `breaks` (chapter) and `editions` (book): break candidates from hand-laid-out editions (bible-song-builder 0.4.6; thinned in 0.4.7) |
 | 1.3 | `title` (row): the lines of a psalm's title, not sung (bible-song-builder 0.5.2) |
+| 1.4 | `quotation` (row): a Greek speech inside a speech is `<outermost id>.<its id>`, as the Hebrew's (greek-nt-clause-lines v0.6 `quotation_parent`; bible-song-builder 0.5.4) |
 
 ## Keys and numbering
 
@@ -112,7 +113,7 @@ that are empty, false or zero are left out, except the first four.
 | `chapter`, `verse`, `seg` | spine chapter and verse; the segment number in the verse |
 | `words` | its word keys |
 | `line` | its line number in the segment |
-| `quotation` | quotation id (`q00016`; a nested quote `q00016.t1`); absent for the narrator. Where a quote starts inside a source clause line, the line is split there and the second row has no `clause_key` (23 rows, all NT) |
+| `quotation` | quotation id (`q00016`; a nested quote `q00016.t1`; Greek: the first word's key, a nested one `<outermost>.<its own>`, `42015004001.42015006014`); absent for the narrator. Where a quote starts inside a source clause line, the line is split there and the second row has no `clause_key` (23 rows, all NT) |
 | `speaker_id` | who speaks it (the source's id, or the Hebrew/Greek word naming the speaker) |
 | `para_end`, `para_end_mam` | a paragraph of the Leningrad Codex / the MAM ends with this line |
 | `depth` | how deep the clause is embedded (absent: a top-level clause) |

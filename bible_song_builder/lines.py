@@ -579,7 +579,8 @@ def build_lines(bt: BookText, chapter: int, rows: list[dict], al: Alignment,
                             if c is not None:
                                 s = c
                             i = _quote_open(v, t, lo, opening)
-                            if i is not None and (own.get(i) or {}).get("quotation"):
+                            q_i = (own.get(i) or {}).get("quotation") if i is not None else None
+                            if q_i and q_i != cand[t]["quotation"]:
                                 i = None           # the mark opens another quote's words: “is coming (JHN 4:25)
                             if i is not None and i < s and not (i <= lo and lo in fixed):
                                 s = i

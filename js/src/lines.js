@@ -484,7 +484,8 @@ export function buildLines(cfg, bt, chapter, rows, al, speakers, vmapCv, { minTo
                             const c = fixed.has(t) ? null : speechColon(v, s, lo, own, colons);
                             if (c !== null) s = c;
                             let i = quoteOpen(v, t, lo, opening);
-                            if (i !== null && own.has(i) && own.get(i).quotation) i = null;   // another quote's words: “is coming (JHN 4:25)
+                            const qi = i !== null && own.has(i) ? own.get(i).quotation : null;
+                            if (qi && qi !== cand.get(t).quotation) i = null;   // another quote's words: “is coming (JHN 4:25)
                             if (i !== null && i < s && !(i <= lo && fixed.has(lo))) {
                                 s = i;
                                 if (next.length && i <= lo) next.pop();   // the narrator's line was only the quote's first words

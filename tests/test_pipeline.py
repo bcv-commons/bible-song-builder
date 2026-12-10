@@ -124,6 +124,19 @@ class TestPull(unittest.TestCase):
         self.assertIn("called Christ is coming.\n", res["lyrics"])
 
 
+class TestSpeech(unittest.TestCase):
+    def test_resumed_quote_and_chorus(self):
+        """John 21:15: Peter's quote resumes after "he answered," on its own line in his voice, and his
+        answer stays a chorus although Jesus's reply follows it (a refrain with quoted words is no mere
+        speech frame). Luke 15:6: the shepherd's words inside Jesus's parable are a nested quote."""
+        _, _, res = build("JHN", 21)
+        self.assertIn("[Chorus]\n[Male Vocal]\nYes, Lord,\n[Lead Vocal]\nhe answered,\n[Male Vocal]\n"
+                      "You know I love You.\n", res["lyrics"])
+        from bible_song_builder import plan
+        rows = [r for r in plan.load_chapter("LUK", 15).rows if (r["chapter"], r["verse"]) == (15, 6)]
+        self.assertEqual(rows[-1]["quotation"], "42015004001.42015006014")
+
+
 class TestCompact(unittest.TestCase):
     def test_pull_unaligned(self):
         """With a compact alignment (content words only), a line starts at the clause's unlinked

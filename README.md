@@ -114,7 +114,7 @@ identical: `make test-js` builds `examples/` with it byte for byte. It uses the 
 | Piece | Dataset (pinned in `pins.json`) | Used for |
 |---|---|---|
 | Structure | `bcv-commons/hebrew-clause-lines` v0.2 (Tanakh), `bcv-commons/greek-nt-clause-lines` v0.2 (NT) | line breaks, paragraph ends, quotations and speakers |
-| Setting and forms | `bcv-commons/passage-facts` v0.3.3 | song / poetic lines / prose; refrains, acrostics, couplet halves, psalm headings; psalm types and purposes, deliveries (chapter moods) |
+| Setting and forms | `bcv-commons/passage-facts` v0.3.7 | song / poetic lines / prose; refrains, acrostics, couplet halves, psalm headings; psalm types and purposes, deliveries (chapter moods) |
 | Stanza breaks | `bcv-commons/clause-connectives` v0.1, `bcv-commons/clause-columns` v1.2 | where a long stanza is split |
 | Lyric text | the BSB's own release (BSB-publishing/bsb2usfm, `BSB_usj.zip`, pinned by tag and sha256); read with the vendored `tools/verse-text` 2.0.0 | the words |
 | The join | `bcv-commons/full-alignments-manual` v1.1, layer `eng_BSB+manual+bsb-tables` | which BSB token each Hebrew/Greek word (MACULA key) is rendered by |

@@ -27,7 +27,7 @@ from pathlib import Path
 from . import __version__, cast, config, fetch, moods, structure, textforms
 from .edition import BOOKS
 
-SCHEMA = "1.3"
+SCHEMA = "1.4"
 ROOT = Path(__file__).resolve().parent.parent
 PLAN_DIR = ROOT / "plan"
 
@@ -94,6 +94,26 @@ def psalm_titles(book: str, rows: list[dict], facts: list[dict]) -> set[str]:
                     last = i
         out |= {r["words"][0] for r in rs[:last + 1]}
     return out
+
+
+def nest_quotes(rows: list[dict], all_rows: list[dict]) -> None:
+    """A speech inside a speech gets the id ``<outermost>.<own>``, as the Hebrew's "q00016.t1", so
+    half 2 can give it to the outer speaker (cast-rules.toml nested_quotes). The Greek clause lines
+    (v0.4 on) give each speech its own id and its ``quotation_parent``; ``all_rows`` are the book's."""
+    parent = {r["quotation"]: r["quotation_parent"] for r in all_rows
+              if r.get("quotation") and r.get("quotation_parent")}
+    if not parent:
+        return
+    def root(q: str) -> str:
+        seen = set()
+        while q in parent and q not in seen:
+            seen.add(q)
+            q = parent[q]
+        return q
+    for r in rows:
+        q = r.get("quotation")
+        if q and q in parent:
+            r["quotation"] = f"{root(q)}.{q}"
 
 
 def split_at_quote_starts(rows: list[dict]) -> list[dict]:
@@ -240,6 +260,7 @@ def build(book: str) -> tuple[dict, dict[int, dict]]:
     for c in book_doc["chapters"]:
         ch_rows = split_at_quote_starts([_row(dict(r, title=r["words"][0] in titles))
                                          for r in rows if r["chapter"] == c])
+        nest_quotes(ch_rows, rows)
         keys = [r["clause_key"] for r in ch_rows if r.get("clause_key")]
         chapters[c] = {
             "schema": SCHEMA, "kind": "chapter", "book": book, "chapter": c,

@@ -77,12 +77,15 @@ def chapter_marks(facts: list[dict], rows: list[dict], al: Alignment, chapter: i
         return cv[0] == chapter
 
     # a "refrain" that only introduces speech ("and he said to him", καὶ λέγει αὐτῷ) is no chorus:
-    # every time it comes, a quote starts with the next word
+    # every time it comes, a quote starts with the next word, and none of its words is quoted
+    # (Peter's "Yes, Lord, you know that I love you. He says to him" is one, John 21:15-16)
     quote_starts = {f["first"] for f in facts if f.get("kind") == "quote"}
+    quoted = {k for r in rows if r.get("quotation") for k in r["words"]}
     skip_frames = layout.get("chorus", {}).get("skip_speech_frames", True)
 
     def introduces_speech(occ: list) -> bool:
-        return bool(occ) and all(next((k for k in keys if k > b), None) in quote_starts for _, b in occ)
+        return bool(occ) and all(next((k for k in keys if k > b), None) in quote_starts
+                                 and not any(a <= k <= b for k in quoted) for a, b in occ)
 
     for f in facts:
         if f.get("kind") != "form" or f["last"] < lo_key or f["first"] > hi_key:

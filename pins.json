@@ -9,8 +9,8 @@
     },
     "greek-nt-clause-lines": {
       "repo": "bcv-commons/greek-nt-clause-lines",
-      "tag": "v0.3",
-      "revision": "a21f1bb9017d2e07aa48d15d0f6334947cad81b0",
+      "tag": "v0.6",
+      "revision": "e0634f73c0cf4a09ed1c4a298d9d0b21daeae80c",
       "licence": "CC BY-SA 4.0"
     },
     "clause-connectives": {
@@ -27,8 +27,8 @@
     },
     "passage-facts": {
       "repo": "bcv-commons/passage-facts",
-      "tag": "v0.3.4",
-      "revision": "2f1f97cef889b61dd59364689656d98be3369ceb",
+      "tag": "v0.3.7",
+      "revision": "0fb10725ff68bae25ecd28562a564ed5ab271dc0",
       "licence": "CC BY-SA 4.0"
     },
     "full-alignments-manual": {
