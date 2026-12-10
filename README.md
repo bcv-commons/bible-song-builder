@@ -86,12 +86,19 @@ text never has) is not asked for.
 pushed (`.github/workflows/release.yml`). The tag must equal the version in `package.json` and
 `bible_song_builder/__init__.py`.
 
-**Compact alignments** link only an edition's content words. A clause's line then starts at the unlinked words just
-before its first linked word ("when the judges ruled"); `layout.toml [lines] pull_unaligned` sets this. Where those
-unlinked words hold punctuation, the line starts after the strongest mark among them: a mark the next word takes
-(”Amen, «Nous), else a clause end other than a comma, else a comma or a dash (`[text] comma_punctuation`). A quote
-starts at its opening quotation mark even when the narrator's clause has a stray link inside it (λέγων, "saying",
-which many editions leave out, linked to the quote's first word). No function-word links are needed for either.
+**Words with no link.** A compact alignment links only an edition's content words, and a machine-made full one (the
+global-tanakh drafts' `.align` files) leaves gaps too ("muess, han i ke Angscht": "han i" has none). Such words
+between two clauses go either to the end of the line before or to the start of the next. Where they hold
+punctuation, the edition's own mark decides, for every alignment: the line starts after the strongest mark among
+them, a mark the next word takes (”Amen, «Nous), else a clause end other than a comma, else a comma or a dash
+(`[text] comma_punctuation`): "muess, | han i ke Angscht". With no mark they go to the next line for a
+machine-made alignment ("| when the judges ruled") and stay with the line before for a hand-made one (BSB John
+9:39 "so that the blind may see | and those who see"): `layout.toml [lines] pull_unaligned`,
+`pull_unaligned_hand` and `hand_aligned`. A quote starts at its opening quotation mark even when the narrator's
+clause has a stray link inside it (λέγων, "saying", which many editions leave out, linked to the quote's first
+word), but not at a mark that opens another quote's words (John 4:25 '(called Christ) “is coming.'). No
+function-word links are needed for any of this. Exact placement can't be right everywhere: an unlinked word
+with no punctuation around it is a guess either way.
 
 In every edition, a line does not end with one or two words after a sentence mark (. ; : ! ?): such words open
 the next clause, but stay behind where they have no link or a link into the clause before ("E Psalm vom David.

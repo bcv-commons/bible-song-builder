@@ -101,13 +101,25 @@ min_words = 3
 #   "clauses+halves"  both
 poetry = "clauses+halves"
 
-# A compact alignment links only the edition's content words, so a clause's first word may be a
-# word with no link ("when the" in "when the judges ruled"). Where the line would start at the first
-# linked word, it starts this many unlinked words earlier, up to punctuation or the line before:
-#   "compact"  for compact alignments only (a full alignment links function words too)
-#   "always"   for every alignment
-#   "never"    lines start at the first linked word
-pull_unaligned = "compact"
+# Words with no link between two clauses (a compact alignment links content words only, and a
+# machine-made full one, such as the global-tanakh drafts' .align, leaves gaps: "muess, han i ke
+# Angscht", "han i" has none) go either to the end of the line before or to the start of the next.
+# Where they hold punctuation, the edition's own mark decides: the line starts after the strongest
+# mark ("muess, | han i ke Angscht"). With no mark they go to the next line ("| when the judges ruled")
+# or stay with the line before:
+#   "always"   a run without a mark goes to the next line (machine-made alignments: they leave out
+#              function words that open a clause)
+#   "marks"    a run without a mark stays with the line before (a hand-made alignment leaves a word
+#              out on purpose: BSB John 9:39 "so that the blind may see | and those who see")
+#   "never"    lines start at the first linked word, whatever the punctuation
+#   "compact"  as before 0.5.3: "always" for compact alignments, else "never"
+# pull_unaligned is for machine-made alignments, pull_unaligned_hand for the full layers made by hand
+# (hand_aligned).
+pull_unaligned = "always"
+pull_unaligned_hand = "marks"
+
+# The full-alignment layers made by hand (full-alignments-manual: BSB's, from its translation tables).
+hand_aligned = ["eng_BSB+manual+bsb-tables"]
 
 # A line does not end with a few words after a sentence mark (the marks of [text]
 # clause_end_punctuation that are not comma_punctuation: . ; : ! ?). Such words open the next

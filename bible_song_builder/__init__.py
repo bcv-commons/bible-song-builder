@@ -1,2 +1,2 @@
 """Suno lyrics from the Berean Standard Bible, structured by bcv-commons clause lines."""
-__version__ = "0.5.2"
+__version__ = "0.5.3"

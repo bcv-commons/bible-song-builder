@@ -51,10 +51,16 @@ def chapter_credits(bp: dict, chapter: int, ed: str, al: align.Alignment,
     return out + [f"Mood: {c}" for c in moods.source_credits(mood, section_moods, bp["pins"], bp["sources"])]
 
 
-def pull_unaligned(layout: dict, al: align.Alignment) -> bool:
-    """layout.toml [lines] pull_unaligned: "compact" (only for content-word alignments), "always", "never"."""
-    mode = layout.get("lines", {}).get("pull_unaligned", "compact")
-    return mode == "always" or (mode == "compact" and al.kind == "compact")
+def pull_unaligned(layout: dict, al: align.Alignment) -> str:
+    """layout.toml [lines] pull_unaligned (pull_unaligned_hand for a hand-made full layer,
+    hand_aligned): "always", "marks" or "never" (lines.build_lines ``pull``). "compact", as before
+    0.5.3: "always" for a compact alignment, else "never"."""
+    cfg = layout.get("lines", {})
+    hand = al.kind == "full" and al.layer in cfg.get("hand_aligned", [])
+    mode = cfg.get("pull_unaligned_hand", "marks") if hand else cfg.get("pull_unaligned", "always")
+    if mode == "compact":
+        return "always" if al.kind == "compact" else "never"
+    return mode
 
 
 def build_chapter(book: str, chapter: int, ed: str, bt: edition.BookText, al: align.Alignment,

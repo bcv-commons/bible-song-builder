@@ -10,7 +10,7 @@ import { chapterMarks, settingVerses } from './textforms.js';
 import * as partsJs from './parts.js';
 import { cvC, cvKey, fmtCv, pyLen, removePrefix, sortedNums } from './util.js';
 
-export const VERSION = '0.5.2';
+export const VERSION = '0.5.3';
 const PLAN_SCHEMA_MAJOR = '1';
 
 /** What half 2 reads for edition chapter c: the plans of the spine chapters spineChapters names
@@ -107,10 +107,14 @@ function chapterCredits(ctx, chapter, mood, secMoods) {
 
 const pad3 = (n) => String(n).padStart(3, '0');
 
-/** layout.toml [lines] pull_unaligned: "compact" (content-word alignments only), "always", "never" */
+/** layout.toml [lines] pull_unaligned (pull_unaligned_hand for a hand-made full layer, hand_aligned):
+ *  "always", "marks" or "never"; "compact" as before 0.5.3 (__main__.pull_unaligned) */
 function pullUnaligned(layout, al) {
-    const mode = (layout.lines || {}).pull_unaligned ?? 'compact';
-    return mode === 'always' || (mode === 'compact' && al.kind === 'compact');
+    const cfg = layout.lines || {};
+    const hand = al.kind === 'full' && (cfg.hand_aligned || []).includes(al.layer);
+    const mode = hand ? (cfg.pull_unaligned_hand ?? 'marks') : (cfg.pull_unaligned ?? 'always');
+    if (mode === 'compact') return al.kind === 'compact' ? 'always' : 'never';
+    return mode;
 }
 
 /** One edition chapter: {notes, lyrics, style, own_style, data}. plan: chapterPlan(...) */

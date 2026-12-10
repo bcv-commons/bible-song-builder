@@ -136,7 +136,7 @@ const COMMAS = new Set(',，、');   // default of layout.toml [text] comma_punc
 
 /** Where a clause line starts when its first linked word is token t: at the strongest mark in the
  *  run of unlinked words before it (lines._pull_start) */
-function pullStart(v, t, lo, own, rule, ends, commas) {
+function pullStart(v, t, lo, own, rule, ends, commas, whole = true) {
     let s0 = t;
     while (s0 - 1 > lo && !own.has(s0 - 1)) s0--;
     let best = 0, at = s0;
@@ -150,7 +150,7 @@ function pullStart(v, t, lo, own, rule, ends, commas) {
         else if (pyStrip(gap)) k = 1;
         if (k && k >= best) { best = k; at = i; }
     }
-    return at;
+    return best || whole ? at : t;
 }
 
 /** Line start s moved back over the 1 to n words that follow a sentence mark (. ; : ! ?) at the
@@ -468,7 +468,8 @@ export function buildLines(cfg, bt, chapter, rows, al, speakers, vmapCv, { minTo
             let starts = unique([0, ...[...base].filter((t) => t < v.tokens.length)]).sort((a, b) => a - b);
             // pull: a clause's line start moves back over the unaligned words before it (compact alignments)
             const moved = new Map();
-            if (pull) {
+            const mode = typeof pull === 'string' ? pull : (pull ? 'always' : 'never');
+            if (mode !== 'never') {
                 const own = owner.get(cv) || new Map();
                 const fixed = new Set([...(marks.breaks.get(cv) || []), ...(hb !== undefined ? [hb] : [])]);
                 const next = [];
@@ -476,13 +477,14 @@ export function buildLines(cfg, bt, chapter, rows, al, speakers, vmapCv, { minTo
                     if (t === 0 && !cand.has(t) && !fixed.has(t)) continue;   // the verse start: a clause may pull its line back to it
                     let s = t;
                     const lo = next.length ? next[next.length - 1] : -1;
-                    if (cand.has(t) && !fixed.has(t)) s = pullStart(v, t, lo, own, opening, ends, commas);
+                    if (cand.has(t) && !fixed.has(t)) s = pullStart(v, t, lo, own, opening, ends, commas, mode === 'always');
                     if (cand.has(t)) {          // also a refrain's start: "“Truly, truly, I tell you"
                         const before = lo >= 0 ? (cand.get(moved.has(lo) ? moved.get(lo) : lo) || own.get(lo) || null) : null;
                         if (cand.get(t).quotation && !(before && before.quotation)) {
                             const c = fixed.has(t) ? null : speechColon(v, s, lo, own, colons);
                             if (c !== null) s = c;
-                            const i = quoteOpen(v, t, lo, opening);
+                            let i = quoteOpen(v, t, lo, opening);
+                            if (i !== null && own.has(i) && own.get(i).quotation) i = null;   // another quote's words: “is coming (JHN 4:25)
                             if (i !== null && i < s && !(i <= lo && fixed.has(lo))) {
                                 s = i;
                                 if (next.length && i <= lo) next.pop();   // the narrator's line was only the quote's first words

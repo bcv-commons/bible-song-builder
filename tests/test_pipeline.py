@@ -110,6 +110,20 @@ class TestRuth(unittest.TestCase):
         self.assertIn("by providing them with food,", v6)
 
 
+class TestPull(unittest.TestCase):
+    def test_hand_made(self):
+        """BSB's hand-made alignment (pull_unaligned_hand "marks"): an unlinked run with no mark stays
+        with the line before (John 9:39 "may see"), one with a comma breaks there (John 4:46-54 "on the
+        way, | his servants"); a quotation mark that opens another quote's words starts no line
+        (John 4:25 "(called Christ) “is coming.")."""
+        _, al, res = build("JHN", 9)
+        self.assertEqual(al.kind, "full")
+        self.assertIn("\nso that the blind may see\nand those who see\n", res["lyrics"])
+        _, _, res = build("JHN", 4)
+        self.assertIn("\nAnd while he was still on the way,\nhis servants met him", res["lyrics"])
+        self.assertIn("called Christ is coming.\n", res["lyrics"])
+
+
 class TestCompact(unittest.TestCase):
     def test_pull_unaligned(self):
         """With a compact alignment (content words only), a line starts at the clause's unlinked

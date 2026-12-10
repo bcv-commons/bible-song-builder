@@ -136,14 +136,15 @@ def line_start_rule(text_cfg: dict) -> tuple:
 COMMAS = set(",，、")   # default of layout.toml [text] comma_punctuation
 
 
-def _pull_start(v: Verse, t: int, lo: int, own, rule: tuple, ends: set, commas: set) -> int:
+def _pull_start(v: Verse, t: int, lo: int, own, rule: tuple, ends: set, commas: set, whole: bool = True) -> int:
     """Where a clause line starts when its first linked word is token ``t``: somewhere in the run
     of unlinked words before it (after token ``lo``, the line before, and after the last linked
     word). The break goes at the strongest mark between two of those words: a mark the next word
     takes (”Amen, «Nous, (and), see _cut_start), else a clause end other than a comma (: ; . ! ?),
     else any other mark (a comma, a dash); between marks of the same strength, the one nearest
     ``t``. With no mark at all the line takes the whole run ("when the | judges" -> "| when the
-    judges"). SWESFB John 1:51 'sade till honom: ”Amen, amen säger': only "säger" is linked; the
+    judges"); with no mark and not ``whole`` the line keeps its start ``t`` (the run stays with the
+    line before). SWESFB John 1:51 'sade till honom: ”Amen, amen säger': only "säger" is linked; the
     quote starts at ”Amen, not at the comma after it."""
     s0 = t
     while s0 - 1 > lo and s0 - 1 not in own:
@@ -164,7 +165,7 @@ def _pull_start(v: Verse, t: int, lo: int, own, rule: tuple, ends: set, commas: 
             k = 0
         if k and k >= best:
             best, at = k, i
-    return at
+    return at if best or whole else t
 
 
 def _joined(v, t: int, joiners: set[str]) -> bool:
@@ -460,7 +461,7 @@ def speaker_labels(hits: dict, chapter: int | None = None) -> dict[str, Speaker]
 def build_lines(bt: BookText, chapter: int, rows: list[dict], al: Alignment,
                 speakers: dict[str, Speaker], vmap_cv, min_tokens: int = 3,
                 marks: Marks | None = None, poetry: str = "clauses+halves",
-                text_cfg: dict | None = None, pull: bool = False, tail_words: int = 0) -> list[LyricLine]:
+                text_cfg: dict | None = None, pull: bool | str = False, tail_words: int = 0) -> list[LyricLine]:
     """Lyric lines of an edition chapter; ``para_end`` is set on a line in which a
     ``para_end`` clause line ends.
 
@@ -471,7 +472,10 @@ def build_lines(bt: BookText, chapter: int, rows: list[dict], al: Alignment,
 
     ``pull``: a clause's line start moves back over the unaligned words just before it ("when the |
     judges ruled" -> "| when the judges ruled"), up to an aligned word or the line before; where
-    the run holds punctuation, the line starts at its strongest mark (_pull_start). For alignments of content words only (compact), where function words have no link.
+    the run holds punctuation, the line starts at its strongest mark (_pull_start). "always" (or
+    True), "marks" (only where the run holds punctuation: the edition's own mark decides; a run
+    without one stays with the line before), "never" (or False). A quote's start moves to its
+    opening mark or the colon before it with any pull.
 
     ``tail_words``: a line does not end with up to this many words after a sentence mark; they
     start the next line (_tail_start). 0: off."""
@@ -556,7 +560,8 @@ def build_lines(bt: BookText, chapter: int, rows: list[dict], al: Alignment,
             base |= marks.breaks.get(cv, set())
             starts = sorted({0, *(t for t in base if t < len(v.tokens))})
             moved: dict[int, int] = {}
-            if pull:
+            mode = pull if isinstance(pull, str) else ("always" if pull else "never")
+            if mode != "never":
                 own = owner.get(cv, {})
                 fixed = marks.breaks.get(cv, set()) | ({hb} if hb is not None else set())
                 new: list[int] = []
@@ -566,7 +571,7 @@ def build_lines(bt: BookText, chapter: int, rows: list[dict], al: Alignment,
                     s = t
                     lo = new[-1] if new else -1
                     if t in cand and t not in fixed:
-                        s = _pull_start(v, t, lo, own, opening, ends, commas)
+                        s = _pull_start(v, t, lo, own, opening, ends, commas, whole=mode == "always")
                     if t in cand:          # also a refrain's start: "“Truly, truly, I tell you"
                         before = (cand.get(moved.get(lo, lo)) or own.get(lo)) if lo >= 0 else None
                         if cand[t].get("quotation") and not (before or {}).get("quotation"):
@@ -574,6 +579,8 @@ def build_lines(bt: BookText, chapter: int, rows: list[dict], al: Alignment,
                             if c is not None:
                                 s = c
                             i = _quote_open(v, t, lo, opening)
+                            if i is not None and (own.get(i) or {}).get("quotation"):
+                                i = None           # the mark opens another quote's words: “is coming (JHN 4:25)
                             if i is not None and i < s and not (i <= lo and lo in fixed):
                                 s = i
                                 if new and i <= lo:
