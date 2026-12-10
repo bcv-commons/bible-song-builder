@@ -219,14 +219,15 @@ selah_tag = ""
 # Warn in the notes file when the lyrics are longer than this many characters.
 max_chars = 5000
 
-# The most a song may hold (Suno's lyrics box: 5,000 characters). A chapter longer than this is cut
+# The most a song may hold. Suno's lyrics box takes 5,000 characters; users advise staying under
+# 3,500 and nearer 3,000 on average (2026-12). A chapter longer than this is cut
 # into parts, each a song of its own under it (the chapter data's "parts", bible_song_builder/parts.py;
 # a stanza starts at each cut; the CLI writes <BOOK>_<CCC>a.lyrics.txt, ...b... per part).
-cut_max = 5000
+cut_max = 3500
 
-# The usual song length. No cut is made only to get under it (a chapter of 4,600 stays one song), but
+# The usual song length. No cut is made only to get under it (a chapter of 3,400 stays one song), but
 # among cuts that are otherwise equal, the ones with the least length over it win.
-cut_limit = 4000
+cut_limit = 3000
 
 # Where a part may start, in tiers: a cut of a later tier is made only where the cuts of the earlier
 # ones cannot keep every part under cut_max; then the fewest parts, then the least over cut_limit,
@@ -259,4 +260,4 @@ kinds = ["heading", "stanza", "paragraph"]
 # whose text in that edition is longer than this many characters: where headings alone might not
 # keep a part under [length] cut_max in some edition. Headings are always kept. Set it to well
 # below cut_max (a translation can be 1.5 times as long as the BSB); 0 keeps every candidate.
-secondary_from = 2500
+secondary_from = 2300

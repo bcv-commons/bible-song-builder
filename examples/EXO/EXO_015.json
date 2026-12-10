@@ -117,7 +117,7 @@
    "licence": "CC BY-SA 4.0 (model output, claude-opus-5-5, no human check)"
   }
  },
- "bible-song-builder": "0.5.4",
+ "bible-song-builder": "0.5.5",
  "sections": [
   {
    "label": "Verse 1",
@@ -1828,5 +1828,32 @@
    "starts": "para"
   }
  ],
- "parts": null
+ "parts": [
+  {
+   "verses": [
+    "15:1",
+    "15:21"
+   ],
+   "sections": [
+    0,
+    8
+   ],
+   "starts": "start",
+   "chars": 2606,
+   "label": "A"
+  },
+  {
+   "verses": [
+    "15:22",
+    "15:27"
+   ],
+   "sections": [
+    10,
+    13
+   ],
+   "starts": "heading",
+   "chars": 1077,
+   "label": "B"
+  }
+ ]
 }

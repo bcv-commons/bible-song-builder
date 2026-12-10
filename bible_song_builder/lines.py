@@ -151,21 +151,53 @@ def _pull_start(v: Verse, t: int, lo: int, own, rule: tuple, ends: set, commas: 
         s0 -= 1
     best, at = 0, s0
     for i in range(s0, t + 1):
-        if i == 0:
-            continue                                   # the verse start is no mark
-        a = v.spans[i][0]
-        gap = v.text[v.spans[i - 1][1]:a]
-        if _cut_start(v.text, a, rule) < a:
-            k = 3
-        elif any(c in ends and c not in commas for c in gap):
-            k = 2
-        elif gap.strip():
-            k = 1
-        else:
-            k = 0
+        k = _gap_strength(v, i, rule, ends, commas)
         if k and k >= best:
             best, at = k, i
     return at if best or whole else t
+
+
+def _gap_strength(v: Verse, i: int, rule: tuple, ends: set, commas: set) -> int:
+    """How strongly the edition marks a start at token ``i``: 3 a mark the token takes (”Amen, «Nous),
+    2 a clause end other than a comma (: ; . ! ?), 1 another mark (a comma, a dash), 0 none."""
+    if i <= 0:
+        return 0                                       # the verse start is no mark
+    a = v.spans[i][0]
+    gap = v.text[v.spans[i - 1][1]:a]
+    if _cut_start(v.text, a, rule) < a:
+        return 3
+    if any(c in ends and c not in commas for c in gap):
+        return 2
+    return 1 if gap.strip() else 0
+
+
+def _orphan_starts(v: Verse, vrows: list[dict], own: dict, rule: tuple, ends: set, commas: set) -> dict[int, dict]:
+    """A quote none of whose words the alignment links (Οὔ, John 1:21; deu_sch "Er antwortete: Nein!")
+    gets the unlinked words between its neighbours' linked words, from the strongest mark among them,
+    if that mark is a clause end or a quotation mark and the voice changes there. -> {start token: row}"""
+    toks: dict[int, list[int]] = {}
+    for p, r in own.items():
+        toks.setdefault(id(r), []).append(p)
+    out: dict[int, dict] = {}
+    for n, r in enumerate(vrows):
+        if not r.get("quotation") or id(r) in toks:
+            continue
+        prev = next((x for x in reversed(vrows[:n]) if id(x) in toks), None)
+        nxt = next((x for x in vrows[n + 1:] if id(x) in toks), None)
+        if prev is None or prev.get("quotation") == r["quotation"]:
+            continue
+        a = max(toks[id(prev)])
+        b = min(toks[id(nxt)]) if nxt else len(v.tokens)
+        if b - a < 2 or any(p in own for p in range(a + 1, b)):
+            continue
+        best, at = 1, None
+        for i in range(a + 1, b):
+            k = _gap_strength(v, i, rule, ends, commas)
+            if k > best:
+                best, at = k, i
+        if at is not None and at not in out:
+            out[at] = r
+    return out
 
 
 def _joined(v, t: int, joiners: set[str]) -> bool:
@@ -553,6 +585,8 @@ def build_lines(bt: BookText, chapter: int, rows: list[dict], al: Alignment,
             qq, sp = voice(r0)
             lines.append(LyricLine(cv, v.text, 0, qq, sp, r0["seg"] if r0 else None, row=r0))
         else:
+            orphans = _orphan_starts(v, verse_rows.get(cv, []), owner.get(cv, {}), opening, ends, commas)
+            cand = {**cand, **{t: r for t, r in orphans.items() if t not in cand}}
             base = set(cand)
             hb = marks.half_b.get(cv)
             if hb is not None and poetry != "clauses":
@@ -563,7 +597,7 @@ def build_lines(bt: BookText, chapter: int, rows: list[dict], al: Alignment,
             mode = pull if isinstance(pull, str) else ("always" if pull else "never")
             if mode != "never":
                 own = owner.get(cv, {})
-                fixed = marks.breaks.get(cv, set()) | ({hb} if hb is not None else set())
+                fixed = marks.breaks.get(cv, set()) | ({hb} if hb is not None else set()) | set(orphans)
                 new: list[int] = []
                 for t in starts:
                     if t == 0 and t not in cand and t not in fixed:

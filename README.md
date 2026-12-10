@@ -240,17 +240,20 @@ tune), the selahs and any one-letter-per-verse acrostic (all noted, not sung), t
 `--max-chars` (default 5000), so you know to shorten them. Any shortening done later should be listed
 there.
 
-**Parts.** A chapter whose lyrics are longer than Suno's 5,000 characters (`cut_max`, `layout.toml [length]`)
+**Parts.** A chapter whose lyrics are longer than 3,500 characters (`cut_max`, `layout.toml [length]`; Suno's box
+takes 5,000, but users advise staying under 3,500)
 is cut into parts, each a song of its own: `<BOOK>_<CCC>a.lyrics.txt`, `…b…` with their own notes ("part B
 of 2, verses 1:39-80"), next to the whole chapter. A stanza starts at each cut; a part opens with the mood
 in force where it starts and the tag of its first singer, and its `[Verse n]` count from 1. The style line
 stays the chapter's. The cuts come in tiers (`cut_tiers`): the BSB's section headings wherever they keep the
-parts under 5,000; only where they cannot, a BSB stanza gap or paragraph; then a paragraph end of the Hebrew
+parts under 3,500; only where they cannot, a BSB stanza gap or paragraph; then a paragraph end of the Hebrew
 text; then any verse. Then the fewest parts: no cut is made only to get under the usual length (`cut_limit`,
-4,000), which only breaks ties. The headings and paragraphs reach every edition through the song plans,
-keyed to the Hebrew/Greek (`breaks`, plan/SCHEMA.md); the lengths are each edition's own. On the BSB, 236
-chapters are cut (`make cuts`): 223 of 252 cuts at headings, 20 at paragraphs, 7 at stanza gaps, 2 at
-Hebrew paragraph ends; 64 of 488 parts are over 4,000, none over 5,000. The `.json` lists the parts
+3,000), which only breaks ties. The headings and paragraphs reach every edition through the song plans,
+keyed to the Hebrew/Greek (`breaks`, plan/SCHEMA.md); the lengths are each edition's own. On the BSB, 552
+chapters are cut (`make cuts`): 543 of 665 cuts at headings, 89 at paragraphs, 31 at stanza gaps, 2 at
+Hebrew paragraph ends; 1,217 parts, 2,305 characters on average, 183 over 3,000, none over 3,500. A longer
+translation is cut more often: deu_sch John (10 % longer than the BSB's) has 19 of 21 chapters cut, the
+BSB 18. The `.json` lists the parts
 (`"parts"`), and the JS library returns each part's lyrics and notes (`projectChapter(...).parts`).
 
 ## Configuration

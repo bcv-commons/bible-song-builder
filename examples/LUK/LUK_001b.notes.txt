@@ -1,18 +1,17 @@
-Luke 1 · BSB · setting: prose · part B of 2, verses 1:39-80: a song of its own
+Luke 1 · BSB · setting: prose · part B of 3, verses 1:26-56: a song of its own
 Profile: folk, male lead · Suno persona: (not set: profiles.toml [profiles.folk] persona.male)
 Style: this chapter's own (LUK_001.style.txt): simchah (+ "joyful, uplifting"), from reading: passage-mood-spans-model pass a: simchah שִׂמְחָה “εσται χαρα σοι και αγαλλιασις” (model-read). To change: config/books/LUK.toml, [chapters.1] (mood or style)
-Voices: [Female Vocal] Elizabeth, Mary; [Choir] neighbors and relatives, unnamed; [Male Vocal] Zechariah; [Lead Vocal] or no tag = the narrator (the persona)
-[Verse 1] 1:39-40
-[Verse 2] 1:41-45
+Voices: [Male Vocal] Gabriel; [Female Vocal] Mary, Elizabeth; [Lead Vocal] or no tag = the narrator (the persona)
+[Verse 1] 1:26-28
+[Verse 2] 1:29-31  · [Mood: hopeful] tiqvah תִּקְוָה (md.batach), from passage-mood-spans-model LUK 1:30-33 (pass a, b) “της βασιλειας αυτου ουκ εσται τελος” (model-read)
+[Verse 3] 1:32-34  · [Mood: hopeful] tiqvah תִּקְוָה (md.batach), from passage-mood-spans-model LUK 1:30-33 (pass a, b) “της βασιλειας αυτου ουκ εσται τελος” (model-read)
+[Verse 4] 1:35-37  · [Mood: epic] yirah יִרְאָה (md.yare), from passage-mood-spans-model LUK 1:35-37 (pass a, b) “δυναμις Υψιστου επισκιασει σοι” (model-read)
+[Verse 5] 1:38  · [Mood: calm] mivtach מִבְטָח (md.batach), from passage-mood-spans-model LUK 1:38 (pass a, b) “γενοιτο μοι κατα το ρημα σου” (model-read)
+[Verse 6] 1:39-40
+[Verse 7] 1:41-45
 [Bridge] 1:46-49  · [Mood: triumphant] rinnah רִנָּה (md.samach) “delight”, from passage-mood-spans-model LUK 1:46-55 (pass a) “ηγαλλιασεν το πνευμα μου”; passage-mood-spans-model LUK 1:46-48 (pass b) “ἠγαλλίασεν τὸ πνεῦμά μου ἐπὶ τῷ Θεῷ τῷ Σωτῆρί μου” (model-read)
 [Bridge] 1:50-55  · [Mood: triumphant] rinnah רִנָּה (md.samach) “delight”, from passage-mood-spans-model LUK 1:51-53 (pass a, b) “καθειλεν δυναστας απο θρονων”; passage-mood-spans-model LUK 1:46-55 (pass a) “ηγαλλιασεν το πνευμα μου” (model-read)
-[Verse 3] 1:56-58  · [Mood: joyful] simchah שִׂמְחָה (md.samach) “joy”, from passage-mood-spans-model LUK 1:57-58 (pass a) “συνεχαιρον αυτη”; passage-mood-spans-model LUK 1:58 (pass b) “καὶ συνέχαιρον αὐτῇ” (model-read)
-[Verse 4] 1:59-61
-[Verse 5] 1:62-64
-[Verse 6] 1:65-69
-[Bridge] 1:70-75
-[Bridge] 1:76-79  · [Mood: hopeful] tiqvah תִּקְוָה (md.batach), from passage-mood-spans-model LUK 1:76-79 (pass a) “επισκεψεται ημας ανατολη εξ υψους”; passage-mood-spans-model LUK 1:76-77 (pass b) “προφήτης Ὑψίστου κληθήσῃ” (model-read)
-[Verse 7] 1:80
+[Verse 8] 1:56
 Shortened or paraphrased: nothing; every line is the edition's text, verbatim.
 Left out of the lyrics: quotation marks (Suno speaks quoted text, sings (…) as a backing vocal and reads […] as a tag); the words are the edition's (layout.toml [text]).
 Text: BSB, Public Domain (berean.bible, 2023-04-30).

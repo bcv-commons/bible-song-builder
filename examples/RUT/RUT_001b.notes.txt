@@ -1,0 +1,20 @@
+Ruth 1 · BSB · setting: prose · part B of 2, verses 1:6-22: a song of its own
+Profile: country, female lead · Suno persona: (not set: profiles.toml [profiles.country] persona.female)
+Style: this chapter's own (RUT_001.style.txt): evel (+ "mournful, melancholic, slow, sparse"), from reading: passage-mood-spans-model pass a: evel אֵבֶל “כי המר שדי לי מאד” (model-read). To change: config/books/RUT.toml, [chapters.1] (mood or style)
+Voices: [Female Vocal] Naomi, Ruth; [Female Choir] two daughters-in-law, the women; [Lead Vocal] or no tag = the narrator (the persona)
+[Verse 1] 1:6-7
+[Verse 2] 1:8-10  · [Mood: tender] ahavah אַהֲבָה (md.ahav), from passage-mood-spans-model RUT 1:8-9 (pass a, b) “יעש יהוה עמכם חסד”; passage-mood-spans-model RUT 1:10 (pass b) “כי אתך נשוב לעמך” (model-read)
+[Verse 3] 1:11-12  · [Mood: mournful] evel אֵבֶל (md.bakah), from passage-mood-spans-model RUT 1:11-13 (pass a, b) “כי מר לי מאד מכם” (model-read)
+[Verse 4] 1:13-14  · [Mood: mournful] evel אֵבֶל (md.bakah), from passage-mood-spans-model RUT 1:11-13 (pass a, b) “כי מר לי מאד מכם”; passage-mood-spans-model RUT 1:14 (pass a, b) “ותבכינה עוד” (model-read)
+[Verse 5] 1:15-16  · [Mood: tender] ahavah אַהֲבָה (md.ahav), from passage-mood-spans-model RUT 1:16-17 (pass a, b) “עמך עמי ואלהיך אלהי” (model-read)
+[Bridge] 1:17  · [Mood: tender] ahavah אַהֲבָה (md.ahav), from passage-mood-spans-model RUT 1:16-17 (pass a, b) “עמך עמי ואלהיך אלהי” (model-read)
+[Verse 6] 1:18-19
+[Verse 7] 1:20-21  · [Mood: mournful] evel אֵבֶל (md.bakah), from passage-mood-spans-model RUT 1:20-21 (pass a, b) “כי המר שדי לי מאד” (model-read)
+[Verse 8] 1:22  · [Mood: hopeful] tiqvah תִּקְוָה (md.batach) “hope”, from passage-mood-spans-model RUT 1:22 (pass a, b) “בתחלת קציר שערים” (model-read)
+Named in another chapter: the women at RUT 4:14 (H802)
+Shortened or paraphrased: nothing; every line is the edition's text, verbatim.
+Left out of the lyrics: quotation marks (Suno speaks quoted text, sings (…) as a backing vocal and reads […] as a tag); the words are the edition's (layout.toml [text]).
+Text: BSB, Public Domain (berean.bible, 2023-04-30).
+Structure: bcv-commons/hebrew-clause-lines v0.3, passage-facts v0.3.7, clause-connectives v0.1 and clause-columns v1.2, CC BY-SA 4.0 (bcv-commons; MACULA, Clear Bible / Biblica, CC BY 4.0; MAM, unfoldingWord ULT, UBS dictionaries, CC BY-SA 4.0).
+Alignment: bcv-commons/full-alignments-manual v1.1, layer eng_BSB+manual+bsb-tables (BSB translation tables, CC0), on the source word index of bcv-commons/part-alignments @878dc80cf8 (CC BY 4.0).
+Mood: moods read by two models: bcv-commons/passage-mood-spans-model v0.1, CC BY-SA 4.0 (model output, claude-opus-5-5 and claude-sonnet-5-5, two passes, no human check)

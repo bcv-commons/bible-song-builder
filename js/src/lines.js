@@ -141,16 +141,48 @@ function pullStart(v, t, lo, own, rule, ends, commas, whole = true) {
     while (s0 - 1 > lo && !own.has(s0 - 1)) s0--;
     let best = 0, at = s0;
     for (let i = s0; i <= t; i++) {
-        if (i === 0) continue;                       // the verse start is no mark
-        const a = v.spans[i][0];
-        const gap = v.text.slice(v.spans[i - 1][1], a);
-        let k = 0;
-        if (cutStart(v.text, a, rule) < a) k = 3;
-        else if ([...gap].some((c) => ends.has(c) && !commas.has(c))) k = 2;
-        else if (pyStrip(gap)) k = 1;
+        const k = gapStrength(v, i, rule, ends, commas);
         if (k && k >= best) { best = k; at = i; }
     }
     return best || whole ? at : t;
+}
+
+/** How strongly the edition marks a start at token i: 3, 2, 1 or 0 (lines._gap_strength) */
+function gapStrength(v, i, rule, ends, commas) {
+    if (i <= 0) return 0;                            // the verse start is no mark
+    const a = v.spans[i][0];
+    const gap = v.text.slice(v.spans[i - 1][1], a);
+    if (cutStart(v.text, a, rule) < a) return 3;
+    if ([...gap].some((c) => ends.has(c) && !commas.has(c))) return 2;
+    return pyStrip(gap) ? 1 : 0;
+}
+
+/** A quote none of whose words the alignment links gets the unlinked words between its neighbours'
+ *  linked words, from the strongest mark among them if that is a clause end or a quotation mark and
+ *  the voice changes there (John 1:21 deu_sch "Er antwortete: | Nein!"). -> Map start token -> row
+ *  (lines._orphan_starts) */
+function orphanStarts(v, vrows, own, rule, ends, commas) {
+    const toks = new Map();
+    for (const [p, r] of own) getOr(toks, r, () => []).push(p);
+    const out = new Map();
+    vrows.forEach((r, n) => {
+        if (!r.quotation || toks.has(r)) return;
+        let prev = null;
+        for (let j = n - 1; j >= 0; j--) if (toks.has(vrows[j])) { prev = vrows[j]; break; }
+        const nxt = vrows.slice(n + 1).find((x) => toks.has(x)) || null;
+        if (prev === null || prev.quotation === r.quotation) return;
+        const a = Math.max(...toks.get(prev));
+        const b = nxt ? Math.min(...toks.get(nxt)) : v.tokens.length;
+        if (b - a < 2) return;
+        for (let p = a + 1; p < b; p++) if (own.has(p)) return;
+        let best = 1, at = null;
+        for (let i = a + 1; i < b; i++) {
+            const k = gapStrength(v, i, rule, ends, commas);
+            if (k > best) { best = k; at = i; }
+        }
+        if (at !== null && !out.has(at)) out.set(at, r);
+    });
+    return out;
 }
 
 /** Line start s moved back over the 1 to n words that follow a sentence mark (. ; : ! ?) at the
@@ -445,7 +477,7 @@ export function buildLines(cfg, bt, chapter, rows, al, speakers, vmapCv, { minTo
     const lines = [];
     for (const v of verses) {
         const cv = cvKey(v.chapter, v.verse);
-        const cand = breaks.get(cv) || new Map();
+        let cand = breaks.get(cv) || new Map();
         let trow = null;
         if (!bt.titles.has(cv)) {
             trow = (verseRows.get(cv) || []).find((r) => r.title) || null;
@@ -461,6 +493,11 @@ export function buildLines(cfg, bt, chapter, rows, al, speakers, vmapCv, { minTo
             const [qq, sp] = voice(r0);
             lines.push(line(cv, v.text, 0, qq, sp, r0 ? r0.seg : null, null, r0));
         } else {
+            const orphans = orphanStarts(v, verseRows.get(cv) || [], owner.get(cv) || new Map(), opening, ends, commas);
+            if (orphans.size) {
+                cand = new Map(cand);
+                for (const [t, r] of orphans) if (!cand.has(t)) cand.set(t, r);
+            }
             let base = new Set(cand.keys());
             const hb = marks.halfB.get(cv);
             if (hb !== undefined && poetry !== 'clauses') base = poetry === 'halves' ? new Set([hb]) : new Set([...base, hb]);
@@ -471,7 +508,7 @@ export function buildLines(cfg, bt, chapter, rows, al, speakers, vmapCv, { minTo
             const mode = typeof pull === 'string' ? pull : (pull ? 'always' : 'never');
             if (mode !== 'never') {
                 const own = owner.get(cv) || new Map();
-                const fixed = new Set([...(marks.breaks.get(cv) || []), ...(hb !== undefined ? [hb] : [])]);
+                const fixed = new Set([...(marks.breaks.get(cv) || []), ...(hb !== undefined ? [hb] : []), ...orphans.keys()]);
                 const next = [];
                 for (const t of starts) {
                     if (t === 0 && !cand.has(t) && !fixed.has(t)) continue;   // the verse start: a clause may pull its line back to it

@@ -10,7 +10,7 @@ import { chapterMarks, settingVerses } from './textforms.js';
 import * as partsJs from './parts.js';
 import { cvC, cvKey, fmtCv, pyLen, removePrefix, sortedNums } from './util.js';
 
-export const VERSION = '0.5.4';
+export const VERSION = '0.5.5';
 const PLAN_SCHEMA_MAJOR = '1';
 
 /** What half 2 reads for edition chapter c: the plans of the spine chapters spineChapters names
@@ -108,7 +108,7 @@ function chapterCredits(ctx, chapter, mood, secMoods) {
 const pad3 = (n) => String(n).padStart(3, '0');
 
 /** layout.toml [lines] pull_unaligned (pull_unaligned_hand for a hand-made full layer, hand_aligned):
- *  "always", "marks" or "never"; "compact" as before 0.5.4 (__main__.pull_unaligned) */
+ *  "always", "marks" or "never"; "compact" as before 0.5.3 (__main__.pull_unaligned) */
 function pullUnaligned(layout, al) {
     const cfg = layout.lines || {};
     const hand = al.kind === 'full' && (cfg.hand_aligned || []).includes(al.layer);
