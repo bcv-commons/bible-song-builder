@@ -65,7 +65,10 @@ def _merge(a: dict, b: dict) -> dict:
     return out
 
 
-def for_book(edition: str, book: str, profile: str | None = None, lead: str | None = None) -> Profile:
+def for_book(edition: str, book: str, profile: str | None = None, lead: str | None = None,
+             genre: str | None = None) -> Profile:
+    """The song profile of a book in an edition. ``genre`` (a client's own sound) takes the place of
+    the profile's and the book's style; the profile still gives the voice tags and the mood words."""
     profs = toml("profiles.toml")
     ed = toml("editions.toml").get(edition, {})
 
@@ -91,8 +94,8 @@ def for_book(edition: str, book: str, profile: str | None = None, lead: str | No
         raise ConfigError(f"config/profiles.toml: unknown voice tag name(s) {', '.join(unknown)} "
                           f"(profile {name}); allowed: {', '.join(VOICES)}, refrain")
     suffix = ed.get("style_suffix") or ""
-    base = pick.get("style") or p["style"]          # a book's own style line wins over its profile's
-    feel = "" if pick.get("style") else p.get("feel", "")   # only for a chapter without a mood
+    base = genre or pick.get("style") or p["style"]   # a book's own style line wins over its profile's
+    feel = "" if genre or pick.get("style") else p.get("feel", "")   # only for a chapter without a mood
     from . import fetch
     ped = fetch.pins()["editions"].get(edition) or {}
     lang, lang_credit = language_style(ped.get("iso"), ped.get("language_name"))

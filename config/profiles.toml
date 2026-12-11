@@ -48,7 +48,7 @@ refrain      = "[Choir]"             # a line the chapter repeats (Psalm 136)
 # mood-list.toml [kinds]. A kind named here wins over mood-list.toml; "" = no own style for that
 # kind. A profile can set any kind in its own [profiles.xxx.moods] block.
 [moods]
-prayer       = "slower, intimate, prayerful"
+prayer       = "prayerful, reverent"        # was "slower, intimate, prayerful"
 wisdom       = "thoughtful, measured"
 royal        = "stately, majestic"
 
@@ -59,7 +59,7 @@ flutes  = "with flutes"
 
 
 [profiles.folk]
-style = "acoustic folk ballad, 90 BPM, fingerpicked guitar, soft strings, storytelling"
+style = "acoustic folk ballad, 90 BPM, fingerpicked guitar, strings"   # was "…, soft strings, storytelling": made Suno whisper (2026-12)
 feel = ""                # was "earnest"
 persona.female = ""
 persona.male = ""

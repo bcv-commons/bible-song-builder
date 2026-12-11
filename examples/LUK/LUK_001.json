@@ -7,7 +7,7 @@
   "name": "folk",
   "lead": "male",
   "persona": null,
-  "style": "acoustic folk ballad, 90 BPM, fingerpicked guitar, soft strings, storytelling",
+  "style": "acoustic folk ballad, 90 BPM, fingerpicked guitar, strings",
   "tags": {
    "narrator": "[Lead Vocal]",
    "female": "[Female Vocal]",
@@ -18,12 +18,13 @@
    "refrain": "[Choir]"
   }
  },
- "style": "acoustic folk ballad, 90 BPM, fingerpicked guitar, soft strings, storytelling, joyful, uplifting",
+ "style": "acoustic folk ballad, 94 BPM, fingerpicked guitar, strings, joyful, uplifting",
  "style_parts": {
   "language": "",
-  "genre": "acoustic folk ballad, 90 BPM, fingerpicked guitar, soft strings, storytelling",
+  "genre": "acoustic folk ballad, 94 BPM, fingerpicked guitar, strings",
   "mood": "joyful, uplifting",
   "suffix": "",
+  "tempo": 5,
   "fixed": null
  },
  "own_style": true,

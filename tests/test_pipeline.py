@@ -1,4 +1,5 @@
 """End-to-end checks on real data (downloaded into cache/ on first run)."""
+import json
 import re
 import sys
 import unittest
@@ -13,6 +14,7 @@ from bible_song_builder.__main__ import apply_layout_defaults, build_chapter  # 
 
 class Args:
     style = None
+    genre = None
     profile = None
     lead = None
     max_lines = None
@@ -146,6 +148,32 @@ class TestStyleParts(unittest.TestCase):
             self.assertEqual(p, res["data"]["style_parts"])
             line = p["fixed"] or ", ".join(x for x in (p["language"], p["genre"], p["mood"]) if x) + p["suffix"]
             self.assertEqual(line, res["style"], (book, c))
+
+    def test_low_energy_is_slower(self):
+        """A low-energy mood (Ruth 1: grief) lowers the profile's BPM instead of adding words, and
+        none of the words that made Suno whisper are left in the style line."""
+        res = json.loads((ROOT / "examples" / "RUT" / "RUT_001.json").read_text(encoding="utf-8"))
+        self.assertEqual(res["style_parts"]["genre"], "country, 78 BPM, acoustic guitar, pedal steel, fiddle")
+        for w in ("slow", "sparse", "tender", "intimate", "storytelling"):
+            self.assertNotIn(w, res["style"])
+
+    def test_own_genre(self):
+        """A client's genre takes the profile's place; the mood's words and tempo are still added, and
+        style_parts.tempo says by how much its BPM was changed."""
+        from bible_song_builder import moods
+        prof = profiles.for_book("BSB", "RUT", genre="lo-fi hip hop, 80 BPM, Rhodes piano")
+        grief = moods.Mood("evel", "reading", "test")
+        self.assertEqual(moods.chapter_style(prof, grief)[0], "lo-fi hip hop, 68 BPM, Rhodes piano, mournful, melancholic")
+        p = moods.style_parts(prof, grief)
+        self.assertEqual((p["genre"], p["tempo"]), ("lo-fi hip hop, 68 BPM, Rhodes piano", -15))
+        self.assertEqual(moods.style_parts(prof, None)["tempo"], 0)
+        self.assertEqual(prof.tags, profiles.for_book("BSB", "RUT").tags)   # the profile's voices stay
+
+    def test_high_energy_and_joy_are_faster(self):
+        """High energy (Exodus 15: praise) is 10 % faster, joy (Luke 1) 5 %, from the folk profile's 90 BPM."""
+        for book, c, bpm in (("EXO", 15, "99 BPM"), ("LUK", 1, "94 BPM")):
+            res = json.loads((ROOT / "examples" / book / f"{book}_{c:03d}.json").read_text(encoding="utf-8"))
+            self.assertIn(bpm, res["style_parts"]["genre"], (book, c))
 
 
 class TestCompact(unittest.TestCase):

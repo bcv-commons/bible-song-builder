@@ -214,10 +214,15 @@ from Glottolog; not for the languages Suno knows well
 (`profiles.toml` `language_skip`: English, Spanish, Portuguese, French, German, Italian, Dutch, Russian,
 Japanese, Korean).
 The result and its `.json` also give the line's pieces (`style_parts`), for a client that puts in its own
-genre: `language`, `genre` (the profile's sound, with its `feel` when the chapter has no mood), `mood` (the
-words the chapter's mood adds) and `suffix` (the edition's `style_suffix`); the line is
-`[language, genre, mood]` joined with ", " plus `suffix`. A whole line set by hand (`--style`, or a chapter's own
-style in `books/<BOOK>.toml`) is `fixed`, and the other pieces are then empty.
+genre: `language`, `genre` (the profile's sound at the chapter's tempo, with its `feel` when the chapter has
+no mood), `mood` (the
+words the chapter's mood adds), `suffix` (the edition's `style_suffix`) and `tempo` (the percent by which the
+mood changed the "<n> BPM" in `genre`; 0 when unchanged); the line is `[language, genre, mood]` joined with
+", " plus `suffix`. A whole line set by hand (`--style`, or a chapter's own style in `books/<BOOK>.toml`) is
+`fixed`, and the other pieces are then empty (`tempo` 0). A client can also give its own sound, `--genre`
+(`args.genre` in the JS library): it takes the place of the profile's and the book's style, the chapter's mood
+words and tempo are still added (a "<n> BPM" in it is changed; without one the tempo does nothing), and the
+profile still gives the voice tags.
 
 **Sections.** Each stanza is a `[Verse n]`: a song verse, not a Bible verse (the notes file gives its
 verse range). In a prose chapter, a stanza the facts set as song or poetry is a `[Bridge]` (Ruth's vow, the
@@ -408,7 +413,10 @@ says so in its notes file, and `config/moods.toml` switches each off.
 
 `config/moods.toml` says which cue gives a chapter which kind (lament, praise, trust …).
 `config/mood-list.toml` `[kinds]` gives each kind its mood of the list, whose words and usual energy are added
-to the chapter's Style. `config/profiles.toml` (`[moods]`, `[instruments]`, and per profile) holds the words of
+to the chapter's Style. Energy is also said as speed: `[tempo]` changes the profile's BPM by a percentage per
+energy level (low −15 %, high +10 %: folk 90 BPM becomes 76 or 99), and a mood can set its own (joy +5 %). Low
+energy adds no words at all: "slow, sparse", with "tender, intimate" (love) and the folk profile's
+"storytelling", made Suno whisper. `config/profiles.toml` (`[moods]`, `[instruments]`, and per profile) holds the words of
 the kinds that are not moods (prayer, wisdom, royal) and of instruments, and can set any kind's words for one
 profile; `""` turns a kind off.
 

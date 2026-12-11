@@ -1,6 +1,6 @@
 Luke 1 · BSB · setting: prose · part C of 3, verses 1:57-80: a song of its own
 Profile: folk, male lead · Suno persona: (not set: profiles.toml [profiles.folk] persona.male)
-Style: this chapter's own (LUK_001.style.txt): simchah (+ "joyful, uplifting"), from reading: passage-mood-spans-model pass a: simchah שִׂמְחָה “εσται χαρα σοι και αγαλλιασις” (model-read). To change: config/books/LUK.toml, [chapters.1] (mood or style)
+Style: this chapter's own (LUK_001.style.txt): simchah (+ "joyful, uplifting", at 94 BPM), from reading: passage-mood-spans-model pass a: simchah שִׂמְחָה “εσται χαρα σοι και αγαλλιασις” (model-read). To change: config/books/LUK.toml, [chapters.1] (mood or style)
 Voices: [Female Vocal] Elizabeth; [Choir] neighbors and relatives, unnamed; [Male Vocal] Zechariah; [Lead Vocal] or no tag = the narrator (the persona)
 [Verse 1] 1:57-58  · [Mood: joyful] simchah שִׂמְחָה (md.samach) “joy”, from passage-mood-spans-model LUK 1:57-58 (pass a) “συνεχαιρον αυτη”; passage-mood-spans-model LUK 1:58 (pass b) “καὶ συνέχαιρον αὐτῇ” (model-read)
 [Verse 2] 1:59-60

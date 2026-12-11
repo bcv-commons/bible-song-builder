@@ -1,6 +1,6 @@
 Exodus 15 · BSB · setting: song · part A of 2, verses 15:1-21: a song of its own
 Profile: folk, male lead · Suno persona: (not set: profiles.toml [profiles.folk] persona.male)
-Style: this chapter's own (EXO_015.style.txt): song (+ "triumphant, anthemic, high energy, driving"), from song: Masoretic song layout over 19 of 27 verses; speech delivered as praise over 27 of 27 verses. To change: config/books/EXO.toml, [chapters.15] (mood or style)
+Style: this chapter's own (EXO_015.style.txt): song (+ "triumphant, anthemic, high energy", at 99 BPM), from song: Masoretic song layout over 19 of 27 verses; speech delivered as praise over 27 of 27 verses. To change: config/books/EXO.toml, [chapters.15] (mood or style)
 Voices: [Choir] Moses and the Israelites; [Female Vocal] Miriam; [Lead Vocal] or no tag = the narrator (the persona)
 [Verse 1] 15:1  · [Mood: triumphant] rinnah רִנָּה (md.samach), from passage-mood-spans-model EXO 15:1-2 (pass a) “עזי וזמרת יה”; passage-mood-spans-model EXO 15:1-3 (pass b) “עזי וזמרת יה ויהי לי לישועה” (model-read)
 [Chorus] 15:1  · [Mood: triumphant] rinnah רִנָּה (md.samach), from passage-mood-spans-model EXO 15:1-2 (pass a) “עזי וזמרת יה”; passage-mood-spans-model EXO 15:1-3 (pass b) “עזי וזמרת יה ויהי לי לישועה” (model-read)

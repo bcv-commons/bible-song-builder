@@ -1,6 +1,6 @@
 Exodus 15 · BSB · setting: song · part B of 2, verses 15:22-27: a song of its own
 Profile: folk, male lead · Suno persona: (not set: profiles.toml [profiles.folk] persona.male)
-Style: this chapter's own (EXO_015.style.txt): song (+ "triumphant, anthemic, high energy, driving"), from song: Masoretic song layout over 19 of 27 verses; speech delivered as praise over 27 of 27 verses. To change: config/books/EXO.toml, [chapters.15] (mood or style)
+Style: this chapter's own (EXO_015.style.txt): song (+ "triumphant, anthemic, high energy", at 99 BPM), from song: Masoretic song layout over 19 of 27 verses; speech delivered as praise over 27 of 27 verses. To change: config/books/EXO.toml, [chapters.15] (mood or style)
 Voices: [Choir] the people; [Deep Male Vocal] the LORD; [Lead Vocal] or no tag = the narrator (the persona)
 [Verse 1] 15:22-24  · [Mood: desperate] tsarah צָרָה (md.tsarah), from passage-mood-spans-model EXO 15:22-25 (pass a, b) “ולא מצאו מים” (model-read)
 [Verse 2] 15:25  · [Mood: desperate] tsarah צָרָה (md.tsarah), from passage-mood-spans-model EXO 15:22-25 (pass a, b) “ולא מצאו מים” (model-read)

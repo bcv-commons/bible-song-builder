@@ -18,12 +18,13 @@
    "refrain": "[Choir]"
   }
  },
- "style": "hymn, 72 BPM, piano and warm choir pads, triumphant, anthemic, high energy, driving",
+ "style": "hymn, 79 BPM, piano and warm choir pads, triumphant, anthemic, high energy",
  "style_parts": {
   "language": "",
-  "genre": "hymn, 72 BPM, piano and warm choir pads",
-  "mood": "triumphant, anthemic, high energy, driving",
+  "genre": "hymn, 79 BPM, piano and warm choir pads",
+  "mood": "triumphant, anthemic, high energy",
   "suffix": "",
+  "tempo": 10,
   "fixed": null
  },
  "own_style": true,
@@ -784,7 +785,7 @@
     "hebrew": "אַהֲבָה",
     "family": "md.ahav",
     "head": "אַהֲבָה",
-    "tag": "[Mood: tender]",
+    "tag": "[Mood: warm]",
     "word": "love",
     "evidence": "passage-mood-spans-model PSA 136:23-24 (pass a) “שבשפלנו זכר לנו”; passage-mood-spans-model PSA 136:23-25 (pass b) “שבשפלנו זכר לנו”",
     "model": true

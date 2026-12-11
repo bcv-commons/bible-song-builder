@@ -113,7 +113,7 @@ const deepMerge = (a, b) => {
 };
 
 /** The song profile of a book in an edition (profiles.for_book) */
-export function profileFor(cfg, edition, book, profile = null, lead = null) {
+export function profileFor(cfg, edition, book, profile = null, lead = null, genre = null) {
     const profs = cfg.toml('profiles.toml');
     const ed = cfg.toml('editions.toml')[edition.name] || {};
     let pick = {};
@@ -137,8 +137,8 @@ export function profileFor(cfg, edition, book, profile = null, lead = null) {
             + `allowed: ${VOICES.join(', ')}, refrain`);
     }
     const suffix = ed.style_suffix || '';
-    const base = pick.style || p.style;
-    const feel = pick.style ? '' : (p.feel || '');      // only for a chapter without a mood
+    const base = genre || pick.style || p.style;
+    const feel = genre || pick.style ? '' : (p.feel || '');      // only for a chapter without a mood
     const [language, languageCredit] = cfg.languageStyle(edition.iso, edition.language_name);
     return {
         name, lead, style: language + base + (feel ? `, ${feel}` : '') + suffix,

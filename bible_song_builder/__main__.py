@@ -69,7 +69,8 @@ def build_chapter(book: str, chapter: int, ed: str, bt: edition.BookText, al: al
                   words: dict | None = None) -> dict:
     """Half 2 for one edition chapter: the book's plan ``bp`` and the chapter's ``cp`` (plan.py),
     projected onto the edition's text ``bt`` through the alignment ``al``."""
-    profile = profile or profiles.for_book(ed, book, getattr(args, "profile", None), getattr(args, "lead", None))
+    profile = profile or profiles.for_book(ed, book, getattr(args, "profile", None), getattr(args, "lead", None),
+                                                getattr(args, "genre", None))
     layout = config.layout(ed)
     to_ed = lambda cv: align.spine_to_edition(vmap, book, cv)  # noqa: E731
     ch_rows, facts = cp.rows, cp.facts
@@ -149,11 +150,13 @@ def build_chapter(book: str, chapter: int, ed: str, bt: edition.BookText, al: al
     else:
         style, added = moods.chapter_style(profile, mood)
     stem = f"{book}_{chapter:03d}"
-    style_note = (f"Style: this chapter's own ({stem}.style.txt): {mood.mood or 'instruments'} (+ \"{added}\"), "
+    style_note = (f"Style: this chapter's own ({stem}.style.txt): {mood.mood or 'instruments'} {moods.added_note(profile, mood, added)}, "
                   f"from {mood.basis}: {mood.evidence}" if added and mood else
                   f"Style: the book's ({book}.style.txt, profile {profile.name})"
                   + (f"; the source names {mood.evidence}, which sets no style in profile {profile.name}" if mood else ""))
     style_note += f". To change: config/books/{book}.toml, [chapters.{chapter}] (mood or style)"
+    if getattr(args, "genre", None):
+        style_note += f". Genre given (--genre): {args.genre}"
     if args.style:
         style_note = "Style: given on the command line (--style)"
 
@@ -251,6 +254,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", default=str(ROOT / "output"), help="output directory")
     ap.add_argument("--plans", default=str(plan.PLAN_DIR), help="song plan directory (written when missing or stale)")
     ap.add_argument("--style", help="override the style line")
+    ap.add_argument("--genre", help="your own sound in place of the profile's (e.g. \"lo-fi hip hop, 80 BPM, "
+                    "Rhodes piano\"); the chapter's mood words and tempo are still added (a \"<n> BPM\" "
+                    "in it is changed by the mood's tempo)")
     ap.add_argument("--profile", help="override the book's profile (config/books.toml) for this run")
     ap.add_argument("--lead", choices=["female", "male"], help="override the book's lead for this run")
     ap.add_argument("--max-lines", type=int, help="split stanzas longer than this (layout.toml stanzas.max_lines)")
@@ -277,7 +283,7 @@ def main(argv: list[str] | None = None) -> int:
     plans = Path(args.plans)
     plan.ensure(book, plans)
     bp = plan.load_book(book, plans)
-    profile = profiles.for_book(args.edition, book, args.profile, args.lead)
+    profile = profiles.for_book(args.edition, book, args.profile, args.lead, args.genre)
     vmap = align.verse_map(args.edition)
     lexemes = align.lexeme_keys(book)
     speakers = lines.speaker_hits(bp["speakers"], al, bt, book, lambda b, cv: align.spine_to_edition(vmap, b, cv), lexemes)
@@ -342,7 +348,7 @@ def write_book_files(out_dir: Path, book: str, profile: profiles.Profile, book_m
     for c, m in sorted(book_moods.items()):
         _, added = moods.chapter_style(profile, m)
         if added and not args.style:
-            own.append(f"{book} {c}: {m.mood or 'instruments'} (+ \"{added}\"), from {m.basis}: {m.evidence}")
+            own.append(f"{book} {c}: {m.mood or 'instruments'} {moods.added_note(profile, m, added)}, from {m.basis}: {m.evidence}")
     lines_out = [f"{book} · profile {profile.name}, {profile.lead} lead · settings: config/books/"
                  f"{book + '.toml' if (config.CONFIG / 'books' / f'{book}.toml').exists() else '_default.toml'}",
                  f"Style for every chapter: {book}.style.txt — except the chapters below, which have their own",

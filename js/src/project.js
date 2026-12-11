@@ -4,7 +4,7 @@
 import { castName, profileFor } from './config.js';
 import { spineToEdition } from './align.js';
 import { buildLines, countUnits, isTitle, phrase, speakerHits, speakerLabels, stanzas } from './lines.js';
-import { applyOverrides, chapterStyle, styleParts, editionMoods, familyWords, sectionMoods, sourceCredits, spanConfig, spanSectionMoods, withReadings } from './moods.js';
+import { addedNote, applyOverrides, chapterStyle, styleParts, editionMoods, familyWords, sectionMoods, sourceCredits, spanConfig, spanSectionMoods, withReadings } from './moods.js';
 import { range, render, sections } from './render.js';
 import { chapterMarks, settingVerses } from './textforms.js';
 import * as partsJs from './parts.js';
@@ -58,7 +58,7 @@ export function prepareBook({ cfg, edition, book, bt, al, bookPlan, vmap, lexeme
     if (String(bookPlan.schema).split('.')[0] !== PLAN_SCHEMA_MAJOR) throw new Error(`plan schema ${bookPlan.schema}, this code reads ${PLAN_SCHEMA_MAJOR}.x`);
     args = withDefaults(cfg, edition, args);
     al.useFoldRule((cfg.layout(edition.name).alignment || {}).fold_rule ?? 'stem');
-    const profile = profileFor(cfg, edition, book, args.profile, args.lead);
+    const profile = profileFor(cfg, edition, book, args.profile, args.lead, args.genre || null);
     const toEd = (cv) => spineToEdition(vmap, book, cv);
     return {
         cfg, edition, book, bt, al, bookPlan, vmap, args, profile, toEd,
@@ -193,10 +193,11 @@ export function projectChapter(ctx, chapter, plan) {
     const [style, added] = args.style ? [args.style, null] : chapterStyle(cfg, profile, mood);
     const stem = `${book}_${pad3(chapter)}`;
     let styleNote = added && mood
-        ? `Style: this chapter's own (${stem}.style.txt): ${mood.mood || 'instruments'} (+ "${added}"), from ${mood.basis}: ${mood.evidence}`
+        ? `Style: this chapter's own (${stem}.style.txt): ${mood.mood || 'instruments'} ${addedNote(cfg, profile, mood, added)}, from ${mood.basis}: ${mood.evidence}`
         : `Style: the book's (${book}.style.txt, profile ${profile.name})`
           + (mood ? `; the source names ${mood.evidence}, which sets no style in profile ${profile.name}` : '');
     styleNote += `. To change: config/books/${book}.toml, [chapters.${chapter}] (mood or style)`;
+    if (args.genre) styleNote += `. Genre given (--genre): ${args.genre}`;
     if (args.style) styleNote = 'Style: given on the command line (--style)';
 
     const draw = (part = null, ss = secs, sm = secMoods) => render(bt.name, chapter, edition.name, setting, ss,
@@ -284,7 +285,7 @@ export function bookFiles(ctx) {
     for (const c of sortedNums(ctx.moods.keys())) {
         const m = ctx.moods.get(c);
         const [, added] = chapterStyle(cfg, profile, m);
-        if (added && !args.style) own.push(`${book} ${c}: ${m.mood || 'instruments'} (+ "${added}"), from ${m.basis}: ${m.evidence}`);
+        if (added && !args.style) own.push(`${book} ${c}: ${m.mood || 'instruments'} ${addedNote(cfg, profile, m, added)}, from ${m.basis}: ${m.evidence}`);
     }
     const lines = [`${book} · profile ${profile.name}, ${profile.lead} lead · settings: config/books/`
         + (cfg.hasOwnBook(book) ? `${book}.toml` : '_default.toml'),

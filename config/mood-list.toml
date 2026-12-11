@@ -105,10 +105,19 @@ anger        = "af"
 
 [energy]
 # How each energy level is written for the music service.
-low    = "slow, sparse"
+low    = ""                    # nothing added: [tempo] slows it (was "slow, sparse", which with
+                               # "tender, intimate" made Suno whisper, a user's report 2026-12)
 medium = ""                    # nothing added
 rising = "building intensity"
-high   = "high energy, driving"
+high   = "high energy"           # was "high energy, driving": [tempo] makes it faster
+
+
+[tempo]
+# How much each energy level changes the profile's tempo (the "<n> BPM" in its style), in percent:
+# -15 sings a 90 BPM folk song at 76 BPM. A level not named here keeps the profile's tempo. A mood
+# can set its own (tempo = … in its [moods.<id>] block), which wins over its energy's.
+low  = -15
+high = 10                      # 90 BPM folk at 99 BPM
 
 
 [blends]
@@ -132,6 +141,7 @@ colour  = "bright"
 energy  = "medium"
 tension = "settled"
 words   = "joyful, uplifting"
+tempo   = 5                                  # a little faster than its energy (medium: 0)
 
 [moods.rinnah]
 hebrew  = "רִנָּה"                            # a ringing cry, jubilation
@@ -196,7 +206,7 @@ not     = "simchah: love is turned to a person and is tender, not festive."
 colour  = "bright"
 energy  = "low"
 tension = "settled"
-words   = "tender, intimate"
+words   = "warm, heartfelt"                 # was "tender, intimate": made Suno whisper (2026-12)
 
 
 # ---- between bright and dark ----

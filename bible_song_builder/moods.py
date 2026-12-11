@@ -281,7 +281,13 @@ def mood_list() -> dict:
         if not m.get("words") or m.get("energy") not in ml.get("energy", {}):
             raise ConfigError(f"{where} [moods.{mid}]: needs words, and an energy from [energy] "
                               f"({', '.join(ml.get('energy', {}))})")
-    return {"use": {}, "kinds": {}, "families": {}, "families_of_god": {}, "energy": {}, **ml}
+    bad = sorted(k for k, v in ml.get("tempo", {}).items()
+                 if k not in ml.get("energy", {}) or isinstance(v, bool) or not isinstance(v, int))
+    bad += sorted(f"moods.{k}" for k, m in ms.items()
+                  if "tempo" in m and (isinstance(m["tempo"], bool) or not isinstance(m["tempo"], int)))
+    if bad:
+        raise ConfigError(f"{where} [tempo]: {', '.join(bad)}: needs an energy from [energy] and a whole number")
+    return {"use": {}, "kinds": {}, "families": {}, "families_of_god": {}, "energy": {}, "tempo": {}, **ml}
 
 
 def mood_words(mid: str, n: int) -> str:
@@ -303,6 +309,39 @@ def kind_words(profile, kind: str) -> str:
     return ", ".join(w for w in (mood_words(mid, ml["use"].get("style_words", 2)), energy) if w)
 
 
+def kind_tempo(profile, kind: str) -> int:
+    """How much faster (+) or slower (-) in percent a chapter of this kind is sung: its mood's own
+    tempo, else its energy's (mood-list.toml [tempo]). 0 where the profile has its own words for the kind (profiles.toml
+    [moods]) or the kind is no mood of the list."""
+    if not kind or kind in (profile.moods or {}):
+        return 0
+    ml = mood_list()
+    mid = ml["kinds"].get(kind) or (kind if kind in ml["moods"] else "")
+    if not mid:
+        return 0
+    m = ml["moods"][mid]
+    return m["tempo"] if "tempo" in m else ml["tempo"].get(m["energy"], 0)
+
+
+def with_tempo(style: str, percent: int) -> str:
+    """The style with each "<n> BPM" in it changed by ``percent``."""
+    if not percent:
+        return style
+    return re.sub(r"\b(\d+) BPM\b", lambda m: f"{round(int(m.group(1)) * (100 + percent) / 100)} BPM", style)
+
+
+def chapter_genre(profile, mood: Mood | None) -> str:
+    """The profile's sound for this chapter: its base style, at the tempo of the chapter's mood."""
+    return with_tempo(profile.base_style, kind_tempo(profile, mood.mood) if mood is not None else 0)
+
+
+def added_note(profile, mood: Mood, added: str) -> str:
+    """What a chapter's mood did to the style, for the notes: (+ "<words>"), and the tempo it changed."""
+    genre = chapter_genre(profile, mood)
+    bpm = re.search(r"\b\d+ BPM\b", genre) if genre != profile.base_style else None
+    return f'(+ "{added}"' + (f", at {bpm.group(0)}" if bpm else "") + ")"
+
+
 def chapter_style(profile, mood: Mood | None) -> tuple[str, str | None]:
     """(the chapter's style line, the words its mood added, or None when it keeps the book style)."""
     if mood is None:
@@ -314,20 +353,23 @@ def chapter_style(profile, mood: Mood | None) -> tuple[str, str | None]:
     if not words:
         return profile.style, None
     added = ", ".join(words)
-    return f"{profile.language}{profile.base_style}, {added}{profile.suffix}", added
+    return f"{profile.language}{chapter_genre(profile, mood)}, {added}{profile.suffix}", added
 
 
 def style_parts(profile, mood: Mood | None, given: str | None = None) -> dict:
     """The style line's pieces, for a client that puts its own genre in: the line is
     ", ".join(x for x in (language, genre, mood) if x) + suffix, unless ``fixed`` (a whole line: the
-    caller's ``given`` (--style) or a chapter mood's own style line) is set, and then the others are ""."""
+    caller's ``given`` (--style) or a chapter mood's own style line) is set, and then the others are "".
+    ``tempo``: the percent by which the mood changed the "<n> BPM" in ``genre``, for a client that puts
+    its own genre in by itself (0: unchanged)."""
     fixed = given or (profile.language + mood.style if mood is not None and mood.style else None)
     if fixed:
-        return {"language": "", "genre": "", "mood": "", "suffix": "", "fixed": fixed}
+        return {"language": "", "genre": "", "mood": "", "suffix": "", "tempo": 0, "fixed": fixed}
     _, added = chapter_style(profile, mood)
     return {"language": profile.language.removesuffix(", "),
-            "genre": profile.base_style if added else profile.base_style + (f", {profile.feel}" if profile.feel else ""),
-            "mood": added or "", "suffix": profile.suffix, "fixed": None}
+            "genre": chapter_genre(profile, mood) if added else profile.base_style + (f", {profile.feel}" if profile.feel else ""),
+            "mood": added or "", "suffix": profile.suffix,
+            "tempo": kind_tempo(profile, mood.mood) if added else 0, "fixed": None}
 
 
 # The scholarly sources a mood can come from: the name in the evidence -> passage-facts sources.tsv id.

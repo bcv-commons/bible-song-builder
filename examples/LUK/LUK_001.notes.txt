@@ -1,6 +1,6 @@
 Luke 1 · BSB · setting: prose
 Profile: folk, male lead · Suno persona: (not set: profiles.toml [profiles.folk] persona.male)
-Style: this chapter's own (LUK_001.style.txt): simchah (+ "joyful, uplifting"), from reading: passage-mood-spans-model pass a: simchah שִׂמְחָה “εσται χαρα σοι και αγαλλιασις” (model-read). To change: config/books/LUK.toml, [chapters.1] (mood or style)
+Style: this chapter's own (LUK_001.style.txt): simchah (+ "joyful, uplifting", at 94 BPM), from reading: passage-mood-spans-model pass a: simchah שִׂמְחָה “εσται χαρα σοι και αγαλλιασις” (model-read). To change: config/books/LUK.toml, [chapters.1] (mood or style)
 Voices: [Male Vocal] Gabriel, Zechariah; [Female Vocal] Mary, Elizabeth; [Choir] neighbors and relatives, unnamed; [Lead Vocal] or no tag = the narrator (the persona)
 [Verse 1] 1:1-4
 [Verse 2] 1:5-7

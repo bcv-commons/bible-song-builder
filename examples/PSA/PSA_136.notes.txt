@@ -1,6 +1,6 @@
 Psalm 136 · BSB · setting: poetry
 Profile: hymn, female lead · Suno persona: (not set: profiles.toml [profiles.hymn] persona.female)
-Style: this chapter's own (PSA_136.style.txt): praise (+ "triumphant, anthemic, high energy, driving"), from type: Tyndale Open Study Notes: tehillah תְּהִלָּה over 26 of 26 verses; Hebrew commentators: Malbim (model-read): ההודאה. To change: config/books/PSA.toml, [chapters.136] (mood or style)
+Style: this chapter's own (PSA_136.style.txt): praise (+ "triumphant, anthemic, high energy", at 79 BPM), from type: Tyndale Open Study Notes: tehillah תְּהִלָּה over 26 of 26 verses; Hebrew commentators: Malbim (model-read): ההודאה. To change: config/books/PSA.toml, [chapters.136] (mood or style)
 [Verse 1] 136:1-3  · [Mood: joyful] simchah שִׂמְחָה (md.samach) “joy”, from passage-mood-spans-model PSA 136:1-3 (pass a, b) “הודו ליהוה כי טוב” (model-read)
 [Verse 2] 136:4-5  · [Mood: epic] yirah יִרְאָה (md.yare) “fear”, from passage-mood-spans-model PSA 136:4-9 (pass a, b) “לעשה נפלאות גדלות לבדו” (model-read)
 [Verse 3] 136:6-9  · [Mood: epic] yirah יִרְאָה (md.yare) “fear”, from passage-mood-spans-model PSA 136:4-9 (pass a, b) “לעשה נפלאות גדלות לבדו” (model-read)
@@ -8,7 +8,7 @@ Style: this chapter's own (PSA_136.style.txt): praise (+ "triumphant, anthemic, 
 [Verse 5] 136:13-15  · [Mood: triumphant] rinnah רִנָּה (md.samach) “cry”, from passage-mood-spans-model PSA 136:10-22 (pass a) “ונער פרעה וחילו בים סוף”; passage-mood-spans-model PSA 136:10-15 (pass b) “ונער פרעה וחילו בים סוף” (model-read)
 [Verse 6] 136:16-18  · [Mood: triumphant] rinnah רִנָּה (md.samach) “cry”, from passage-mood-spans-model PSA 136:10-22 (pass a) “ונער פרעה וחילו בים סוף”; passage-mood-spans-model PSA 136:16-22 (pass b) “ויהרג מלכים אדירים” (model-read)
 [Verse 7] 136:19-22  · [Mood: triumphant] rinnah רִנָּה (md.samach) “cry”, from passage-mood-spans-model PSA 136:10-22 (pass a) “ונער פרעה וחילו בים סוף”; passage-mood-spans-model PSA 136:16-22 (pass b) “ויהרג מלכים אדירים” (model-read)
-[Verse 8] 136:23-26  · [Mood: tender] ahavah אַהֲבָה (md.ahav) “love”, from passage-mood-spans-model PSA 136:23-24 (pass a) “שבשפלנו זכר לנו”; passage-mood-spans-model PSA 136:23-25 (pass b) “שבשפלנו זכר לנו” (model-read)
+[Verse 8] 136:23-26  · [Mood: warm] ahavah אַהֲבָה (md.ahav) “love”, from passage-mood-spans-model PSA 136:23-24 (pass a) “שבשפלנו זכר לנו”; passage-mood-spans-model PSA 136:23-25 (pass b) “שבשפלנו זכר לנו” (model-read)
 Shortened or paraphrased: nothing; every line is the edition's text, verbatim.
 Text: BSB, Public Domain (berean.bible, 2023-04-30).
 Structure: bcv-commons/hebrew-clause-lines v0.3, passage-facts v0.3.7, clause-connectives v0.1 and clause-columns v1.2, CC BY-SA 4.0 (bcv-commons; MACULA, Clear Bible / Biblica, CC BY 4.0; MAM, unfoldingWord ULT, UBS dictionaries, CC BY-SA 4.0).

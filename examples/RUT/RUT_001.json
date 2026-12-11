@@ -18,12 +18,13 @@
    "refrain": "[Choir]"
   }
  },
- "style": "country, 92 BPM, acoustic guitar, pedal steel, fiddle, mournful, melancholic, slow, sparse",
+ "style": "country, 78 BPM, acoustic guitar, pedal steel, fiddle, mournful, melancholic",
  "style_parts": {
   "language": "",
-  "genre": "country, 92 BPM, acoustic guitar, pedal steel, fiddle",
-  "mood": "mournful, melancholic, slow, sparse",
+  "genre": "country, 78 BPM, acoustic guitar, pedal steel, fiddle",
+  "mood": "mournful, melancholic",
   "suffix": "",
+  "tempo": -15,
   "fixed": null
  },
  "own_style": true,
@@ -520,7 +521,7 @@
     "hebrew": "אַהֲבָה",
     "family": "md.ahav",
     "head": "אַהֲבָה",
-    "tag": "[Mood: tender]",
+    "tag": "[Mood: warm]",
     "word": null,
     "evidence": "passage-mood-spans-model RUT 1:8-9 (pass a, b) “יעש יהוה עמכם חסד”; passage-mood-spans-model RUT 1:10 (pass b) “כי אתך נשוב לעמך”",
     "model": true
@@ -1032,7 +1033,7 @@
     "hebrew": "אַהֲבָה",
     "family": "md.ahav",
     "head": "אַהֲבָה",
-    "tag": "[Mood: tender]",
+    "tag": "[Mood: warm]",
     "word": null,
     "evidence": "passage-mood-spans-model RUT 1:16-17 (pass a, b) “עמך עמי ואלהיך אלהי”",
     "model": true
@@ -1225,7 +1226,7 @@
     "hebrew": "אַהֲבָה",
     "family": "md.ahav",
     "head": "אַהֲבָה",
-    "tag": "[Mood: tender]",
+    "tag": "[Mood: warm]",
     "word": null,
     "evidence": "passage-mood-spans-model RUT 1:16-17 (pass a, b) “עמך עמי ואלהיך אלהי”",
     "model": true
@@ -1693,7 +1694,7 @@
     11
    ],
    "starts": "heading",
-   "chars": 2812,
+   "chars": 2808,
    "label": "B"
   }
  ]

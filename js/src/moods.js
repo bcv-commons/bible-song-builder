@@ -69,7 +69,10 @@ export function moodList(cfg) {
             throw new ConfigError(`${where} [moods.${mid}]: needs words, and an energy from [energy] (${Object.keys(ml.energy || {}).join(', ')})`);
         }
     }
-    return { use: {}, kinds: {}, families: {}, families_of_god: {}, energy: {}, ...ml };
+    const bad = Object.entries(ml.tempo || {}).filter(([k, v]) => !(k in (ml.energy || {})) || !Number.isInteger(v)).map(([k]) => k).sort()
+        .concat(Object.entries(ms).filter(([, m]) => 'tempo' in m && !Number.isInteger(m.tempo)).map(([k]) => `moods.${k}`).sort());
+    if (bad.length) throw new ConfigError(`${where} [tempo]: ${bad.join(', ')}: needs an energy from [energy] and a whole number`);
+    return { use: {}, kinds: {}, families: {}, families_of_god: {}, energy: {}, tempo: {}, ...ml };
 }
 
 /** The first n of a mood's words for the music service. moods.mood_words */
@@ -86,6 +89,33 @@ function kindWords(cfg, profile, kind) {
     return [moodWords(ml, mid, ml.use.style_words ?? 2), energy].filter(Boolean).join(', ');
 }
 
+/** How much faster (+) or slower (-) in percent a chapter of this kind is sung. moods.kind_tempo */
+function kindTempo(cfg, profile, kind) {
+    if (!kind || kind in (profile.moods || {})) return 0;
+    const ml = moodList(cfg);
+    const mid = ml.kinds[kind] || (kind in ml.moods ? kind : '');
+    if (!mid) return 0;
+    const m = ml.moods[mid];
+    return 'tempo' in m ? m.tempo : (ml.tempo[m.energy] ?? 0);
+}
+
+/** Python's round(): halves go to the even number. */
+const roundEven = (x) => { const f = Math.floor(x), d = x - f; return d > 0.5 || (d === 0.5 && f % 2) ? f + 1 : f; };
+
+/** The style with each "<n> BPM" in it changed by percent. moods.with_tempo */
+const withTempo = (style, percent) => (percent
+    ? style.replace(/\b(\d+) BPM\b/g, (_, n) => `${roundEven(Number(n) * (100 + percent) / 100)} BPM`) : style);
+
+/** The profile's sound for this chapter, at the tempo of its mood. moods.chapter_genre */
+const chapterGenre = (cfg, profile, mood) => withTempo(profile.base_style, mood ? kindTempo(cfg, profile, mood.mood) : 0);
+
+/** What a chapter's mood did to the style, for the notes. moods.added_note */
+export function addedNote(cfg, profile, mood, added) {
+    const genre = chapterGenre(cfg, profile, mood);
+    const bpm = genre !== profile.base_style ? genre.match(/\b\d+ BPM\b/) : null;
+    return `(+ "${added}"` + (bpm ? `, at ${bpm[0]}` : '') + ')';
+}
+
 /** [the chapter's style line, the words its mood added, or null when it keeps the book style] */
 export function chapterStyle(cfg, profile, mood) {
     if (!mood) return [profile.style, null];
@@ -94,18 +124,19 @@ export function chapterStyle(cfg, profile, mood) {
         ...mood.instruments.map((i) => profile.instruments[i] ?? '')].filter(Boolean);
     if (!words.length) return [profile.style, null];
     const added = words.join(', ');
-    return [`${profile.language}${profile.base_style}, ${added}${profile.suffix}`, added];
+    return [`${profile.language}${chapterGenre(cfg, profile, mood)}, ${added}${profile.suffix}`, added];
 }
 
 /** The style line's pieces (moods.style_parts): the line is [language, genre, mood].filter(Boolean)
  *  .join(', ') + suffix, unless fixed (a whole line: the caller's --style or a mood's own style line). */
 export function styleParts(cfg, profile, mood, given = null) {
     const fixed = given || (mood && mood.style ? profile.language + mood.style : null);
-    if (fixed) return { language: '', genre: '', mood: '', suffix: '', fixed };
+    if (fixed) return { language: '', genre: '', mood: '', suffix: '', tempo: 0, fixed };
     const [, added] = chapterStyle(cfg, profile, mood);
     const language = profile.language.endsWith(', ') ? profile.language.slice(0, -2) : profile.language;
-    const genre = added ? profile.base_style : profile.base_style + (profile.feel ? `, ${profile.feel}` : '');
-    return { language, genre, mood: added || '', suffix: profile.suffix, fixed: null };
+    const genre = added ? chapterGenre(cfg, profile, mood) : profile.base_style + (profile.feel ? `, ${profile.feel}` : '');
+    return { language, genre, mood: added || '', suffix: profile.suffix,
+        tempo: added ? kindTempo(cfg, profile, mood.mood) : 0, fixed: null };
 }
 
 // The scholarly sources a mood can come from: the name in the evidence -> passage-facts sources.tsv id
