@@ -20,6 +20,7 @@ class Profile:
     tags: dict[str, str]        # voice class -> lyric tag
     base_style: str = ""        # the sound alone: no feel, no edition suffix
     suffix: str = ""            # the edition's style_suffix
+    feel: str = ""              # the profile's feel words, added to the style of a chapter without a mood
     moods: dict[str, str] | None = None         # chapter kind -> its own words here (else mood-list.toml)
     instruments: dict[str, str] | None = None   # instrument -> words added
     family_tag: str = "[Mood: {words}]"         # how that tag is written
@@ -98,7 +99,7 @@ def for_book(edition: str, book: str, profile: str | None = None, lead: str | No
     return Profile(name=name, lead=lead, style=lang + base + (f", {feel}" if feel else "") + suffix,
                    language=lang, language_credit=lang_credit,
                    persona=(p.get("persona") or {}).get(lead) or None, tags=tags,
-                   base_style=base, suffix=suffix,
+                   base_style=base, suffix=suffix, feel=feel,
                    moods=_merge(profs.get("moods", {}), p.get("moods", {})),
                    instruments=_merge(profs.get("instruments", {}), p.get("instruments", {})),
                    family_tag=p.get("family_tag", profs.get("family_tag", "[Mood: {words}]")))

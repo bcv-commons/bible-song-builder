@@ -137,6 +137,17 @@ class TestSpeech(unittest.TestCase):
         self.assertEqual(rows[-1]["quotation"], "42015004001.42015006014")
 
 
+class TestStyleParts(unittest.TestCase):
+    def test_pieces_make_the_line(self):
+        """style_parts: [language, genre, mood] joined with ", " plus suffix is the style line (or fixed)."""
+        for book, c in (("RUT", 1), ("PSA", 23), ("PSA", 22), ("EXO", 15), ("LUK", 1)):
+            _, _, res = build(book, c)
+            p = res["style_parts"]
+            self.assertEqual(p, res["data"]["style_parts"])
+            line = p["fixed"] or ", ".join(x for x in (p["language"], p["genre"], p["mood"]) if x) + p["suffix"]
+            self.assertEqual(line, res["style"], (book, c))
+
+
 class TestCompact(unittest.TestCase):
     def test_pull_unaligned(self):
         """With a compact alignment (content words only), a line starts at the clause's unlinked

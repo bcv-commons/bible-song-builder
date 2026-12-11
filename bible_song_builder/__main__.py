@@ -200,11 +200,12 @@ def build_chapter(book: str, chapter: int, ed: str, bt: edition.BookText, al: al
             break
         total = grow
 
+    parts_of_style = moods.style_parts(profile, mood, args.style)
     data = {
         "book": book, "chapter": chapter, "edition": ed, "setting": setting,
         "profile": {"name": profile.name, "lead": profile.lead, "persona": profile.persona,
                     "style": profile.style, "tags": profile.tags},
-        "style": style, "own_style": bool(added) or bool(args.style),
+        "style": style, "style_parts": parts_of_style, "own_style": bool(added) or bool(args.style),
         "mood": ({"mood": mood.mood, "basis": mood.basis, "evidence": mood.evidence,
                   "instruments": list(mood.instruments)} if mood else None),
         "text_fingerprint": bt.fingerprint,
@@ -228,8 +229,8 @@ def build_chapter(book: str, chapter: int, ed: str, bt: edition.BookText, al: al
         } for s in secs],
         "parts": part_list,
     }
-    return {"notes": notes_text, "lyrics": lyrics, "style": style, "own_style": bool(added) or bool(args.style),
-            "data": data, "parts": part_songs}
+    return {"notes": notes_text, "lyrics": lyrics, "style": style, "style_parts": parts_of_style,
+            "own_style": bool(added) or bool(args.style), "data": data, "parts": part_songs}
 
 
 def apply_layout_defaults(args) -> None:

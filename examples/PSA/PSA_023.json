@@ -19,6 +19,13 @@
   }
  },
  "style": "hymn, 72 BPM, piano and warm choir pads, calm, confident",
+ "style_parts": {
+  "language": "",
+  "genre": "hymn, 72 BPM, piano and warm choir pads",
+  "mood": "calm, confident",
+  "suffix": "",
+  "fixed": null
+ },
  "own_style": true,
  "mood": {
   "mood": "trust",
@@ -117,7 +124,7 @@
    "licence": "CC BY-SA 4.0 (model output, claude-opus-5-5, no human check)"
   }
  },
- "bible-song-builder": "0.5.5",
+ "bible-song-builder": "0.5.6",
  "sections": [
   {
    "label": "Verse 1",

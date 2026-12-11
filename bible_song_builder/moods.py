@@ -317,6 +317,19 @@ def chapter_style(profile, mood: Mood | None) -> tuple[str, str | None]:
     return f"{profile.language}{profile.base_style}, {added}{profile.suffix}", added
 
 
+def style_parts(profile, mood: Mood | None, given: str | None = None) -> dict:
+    """The style line's pieces, for a client that puts its own genre in: the line is
+    ", ".join(x for x in (language, genre, mood) if x) + suffix, unless ``fixed`` (a whole line: the
+    caller's ``given`` (--style) or a chapter mood's own style line) is set, and then the others are ""."""
+    fixed = given or (profile.language + mood.style if mood is not None and mood.style else None)
+    if fixed:
+        return {"language": "", "genre": "", "mood": "", "suffix": "", "fixed": fixed}
+    _, added = chapter_style(profile, mood)
+    return {"language": profile.language.removesuffix(", "),
+            "genre": profile.base_style if added else profile.base_style + (f", {profile.feel}" if profile.feel else ""),
+            "mood": added or "", "suffix": profile.suffix, "fixed": None}
+
+
 # The scholarly sources a mood can come from: the name in the evidence -> passage-facts sources.tsv id.
 SOURCES = {"Tyndale Open Study Notes": "tyndale", "Scriptura": "scriptura"}
 

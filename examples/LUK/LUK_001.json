@@ -19,6 +19,13 @@
   }
  },
  "style": "acoustic folk ballad, 90 BPM, fingerpicked guitar, soft strings, storytelling, joyful, uplifting",
+ "style_parts": {
+  "language": "",
+  "genre": "acoustic folk ballad, 90 BPM, fingerpicked guitar, soft strings, storytelling",
+  "mood": "joyful, uplifting",
+  "suffix": "",
+  "fixed": null
+ },
  "own_style": true,
  "mood": {
   "mood": "simchah",
@@ -117,7 +124,7 @@
    "licence": "CC BY-SA 4.0 (model output, claude-opus-5-5, no human check)"
   }
  },
- "bible-song-builder": "0.5.5",
+ "bible-song-builder": "0.5.6",
  "sections": [
   {
    "label": "Verse 1",

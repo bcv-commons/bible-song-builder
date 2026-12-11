@@ -97,6 +97,17 @@ export function chapterStyle(cfg, profile, mood) {
     return [`${profile.language}${profile.base_style}, ${added}${profile.suffix}`, added];
 }
 
+/** The style line's pieces (moods.style_parts): the line is [language, genre, mood].filter(Boolean)
+ *  .join(', ') + suffix, unless fixed (a whole line: the caller's --style or a mood's own style line). */
+export function styleParts(cfg, profile, mood, given = null) {
+    const fixed = given || (mood && mood.style ? profile.language + mood.style : null);
+    if (fixed) return { language: '', genre: '', mood: '', suffix: '', fixed };
+    const [, added] = chapterStyle(cfg, profile, mood);
+    const language = profile.language.endsWith(', ') ? profile.language.slice(0, -2) : profile.language;
+    const genre = added ? profile.base_style : profile.base_style + (profile.feel ? `, ${profile.feel}` : '');
+    return { language, genre, mood: added || '', suffix: profile.suffix, fixed: null };
+}
+
 // The scholarly sources a mood can come from: the name in the evidence -> passage-facts sources.tsv id
 const SOURCES = [['Tyndale Open Study Notes', 'tyndale'], ['Scriptura', 'scriptura']];
 

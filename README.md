@@ -213,6 +213,11 @@ German", where Glottolog says "Central Alemannic"), else `languages.toml` `style
 from Glottolog; not for the languages Suno knows well
 (`profiles.toml` `language_skip`: English, Spanish, Portuguese, French, German, Italian, Dutch, Russian,
 Japanese, Korean).
+The result and its `.json` also give the line's pieces (`style_parts`), for a client that puts in its own
+genre: `language`, `genre` (the profile's sound, with its `feel` when the chapter has no mood), `mood` (the
+words the chapter's mood adds) and `suffix` (the edition's `style_suffix`); the line is
+`[language, genre, mood]` joined with ", " plus `suffix`. A whole line set by hand (`--style`, or a chapter's own
+style in `books/<BOOK>.toml`) is `fixed`, and the other pieces are then empty.
 
 **Sections.** Each stanza is a `[Verse n]`: a song verse, not a Bible verse (the notes file gives its
 verse range). In a prose chapter, a stanza the facts set as song or poetry is a `[Bridge]` (Ruth's vow, the

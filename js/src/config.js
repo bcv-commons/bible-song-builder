@@ -144,7 +144,7 @@ export function profileFor(cfg, edition, book, profile = null, lead = null) {
         name, lead, style: language + base + (feel ? `, ${feel}` : '') + suffix,
         language, language_credit: languageCredit,
         persona: (p.persona || {})[lead] || null,
-        tags, base_style: base, suffix,
+        tags, base_style: base, suffix, feel,
         moods: deepMerge(profs.moods || {}, p.moods || {}),
         instruments: deepMerge(profs.instruments || {}, p.instruments || {}),
         family_tag: p.family_tag ?? profs.family_tag ?? '[Mood: {words}]',

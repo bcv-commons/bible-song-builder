@@ -19,6 +19,13 @@
   }
  },
  "style": "country, 92 BPM, acoustic guitar, pedal steel, fiddle, mournful, melancholic, slow, sparse",
+ "style_parts": {
+  "language": "",
+  "genre": "country, 92 BPM, acoustic guitar, pedal steel, fiddle",
+  "mood": "mournful, melancholic, slow, sparse",
+  "suffix": "",
+  "fixed": null
+ },
  "own_style": true,
  "mood": {
   "mood": "evel",
@@ -117,7 +124,7 @@
    "licence": "CC BY-SA 4.0 (model output, claude-opus-5-5, no human check)"
   }
  },
- "bible-song-builder": "0.5.5",
+ "bible-song-builder": "0.5.6",
  "sections": [
   {
    "label": "Verse 1",

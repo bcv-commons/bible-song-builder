@@ -4,13 +4,13 @@
 import { castName, profileFor } from './config.js';
 import { spineToEdition } from './align.js';
 import { buildLines, countUnits, isTitle, phrase, speakerHits, speakerLabels, stanzas } from './lines.js';
-import { applyOverrides, chapterStyle, editionMoods, familyWords, sectionMoods, sourceCredits, spanConfig, spanSectionMoods, withReadings } from './moods.js';
+import { applyOverrides, chapterStyle, styleParts, editionMoods, familyWords, sectionMoods, sourceCredits, spanConfig, spanSectionMoods, withReadings } from './moods.js';
 import { range, render, sections } from './render.js';
 import { chapterMarks, settingVerses } from './textforms.js';
 import * as partsJs from './parts.js';
 import { cvC, cvKey, fmtCv, pyLen, removePrefix, sortedNums } from './util.js';
 
-export const VERSION = '0.5.5';
+export const VERSION = '0.5.6';
 const PLAN_SCHEMA_MAJOR = '1';
 
 /** What half 2 reads for edition chapter c: the plans of the spine chapters spineChapters names
@@ -235,10 +235,11 @@ export function projectChapter(ctx, chapter, plan) {
         total = grow;
     }
     const ownStyle = Boolean(added) || Boolean(args.style);
+    const partsOfStyle = styleParts(cfg, profile, mood, args.style || null);
     const data = {
         book, chapter, edition: edition.name, setting,
         profile: { name: profile.name, lead: profile.lead, persona: profile.persona, style: profile.style, tags: profile.tags },
-        style, own_style: ownStyle,
+        style, style_parts: partsOfStyle, own_style: ownStyle,
         mood: mood ? { mood: mood.mood, basis: mood.basis, evidence: mood.evidence, instruments: [...mood.instruments] } : null,
         text_fingerprint: bt.fingerprint,
         superscription: titles.length ? bt.titles.get(titles[0]) : (titleLines.map((ln) => ln.text).join(' ') || null),
@@ -257,7 +258,7 @@ export function projectChapter(ctx, chapter, plan) {
         })),
         parts: partList,
     };
-    return { notes: notesText, lyrics, style, own_style: ownStyle, data, chars: pyLen(lyrics), parts: partSongs };
+    return { notes: notesText, lyrics, style, style_parts: partsOfStyle, own_style: ownStyle, data, chars: pyLen(lyrics), parts: partSongs };
 }
 
 /** The files of one chapter, as the CLI writes them: {name: text} */
