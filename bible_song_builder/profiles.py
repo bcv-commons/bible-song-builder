@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import copy
 import csv
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 
 from .config import VOICES, ConfigError, toml
@@ -26,6 +26,22 @@ class Profile:
     family_tag: str = "[Mood: {words}]"         # how that tag is written
     language: str = ""          # the sung language, opening every style line ("sung in Tok Pisin, ")
     language_credit: str = ""   # Glottolog's credit, where the name is Glottolog's
+    personas: dict[str, str] | None = None      # lead -> the Suno persona of that lead
+    lead_tags: dict[str, str] | None = None     # lead -> the narrator's tag when the caller chooses the lead
+    lead_chosen: bool = False   # the caller chose the lead: each song opens with the narrator's tag
+
+
+def with_lead(profile: Profile, lead: str | None) -> Profile:
+    """The profile sung with the lead the caller chose: its persona, and the narrator tagged with
+    profiles.toml [lead_tags] (gendered, unlike the speakers' tags). None: the profile as it is."""
+    if not lead:
+        return profile
+    if lead not in ("female", "male"):
+        raise ConfigError(f"lead {lead!r}; use \"female\" or \"male\"")
+    tags = dict(profile.tags)
+    tags["narrator"] = (profile.lead_tags or {}).get(lead) or tags.get("narrator")
+    return replace(profile, lead=lead, persona=(profile.personas or {}).get(lead) or None, tags=tags,
+                   lead_chosen=True)
 
 
 @lru_cache(maxsize=1)
@@ -78,7 +94,7 @@ def for_book(edition: str, book: str, profile: str | None = None, lead: str | No
                   ed.get("default"), ed.get("books", {}).get(book)):
         pick = _merge(pick, layer or {})
     name = profile or pick.get("profile")
-    lead = lead or pick.get("lead") or "male"
+    chosen, lead = lead, lead or pick.get("lead") or "male"
     if name not in profs.get("profiles", {}):
         raise ConfigError(f"config/books/{book}.toml (or _default.toml, editions.toml): book {book} has profile {name!r}, which is not in "
                           f"config/profiles.toml; choose from {', '.join(profs.get('profiles', {}))}")
@@ -99,10 +115,16 @@ def for_book(edition: str, book: str, profile: str | None = None, lead: str | No
     from . import fetch
     ped = fetch.pins()["editions"].get(edition) or {}
     lang, lang_credit = language_style(ped.get("iso"), ped.get("language_name"))
-    return Profile(name=name, lead=lead, style=lang + base + (f", {feel}" if feel else "") + suffix,
+    lead_tags = _merge(profs.get("lead_tags", {}), p.get("lead_tags", {}))
+    bad = sorted(set(lead_tags) - {"female", "male"})
+    if bad:
+        raise ConfigError(f"config/profiles.toml [lead_tags]: {', '.join(bad)}; use female, male")
+    prof = Profile(name=name, lead=lead, style=lang + base + (f", {feel}" if feel else "") + suffix,
                    language=lang, language_credit=lang_credit,
                    persona=(p.get("persona") or {}).get(lead) or None, tags=tags,
                    base_style=base, suffix=suffix, feel=feel,
                    moods=_merge(profs.get("moods", {}), p.get("moods", {})),
                    instruments=_merge(profs.get("instruments", {}), p.get("instruments", {})),
-                   family_tag=p.get("family_tag", profs.get("family_tag", "[Mood: {words}]")))
+                   family_tag=p.get("family_tag", profs.get("family_tag", "[Mood: {words}]")),
+                   personas=dict(p.get("persona") or {}), lead_tags=lead_tags)
+    return with_lead(prof, chosen)     # a lead the caller chose also tags the narrator

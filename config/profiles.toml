@@ -42,6 +42,14 @@ female_group = "[Female Choir]"      # a group of women
 divine       = "[Deep Male Vocal]"   # God speaking
 refrain      = "[Choir]"             # a line the chapter repeats (Psalm 136)
 
+# The narrator's tag when the caller chooses the lead (--lead, or the JS opts.lead per chapter): a
+# gendered tag unlike the speakers' ([Female Vocal], [Male Vocal]), so the narrator and, say, Naomi
+# stay apart, and no voice words are needed in the Style. Without a chosen lead: [tags] narrator.
+# A profile can set its own ([profiles.<name>.lead_tags]).
+[lead_tags]
+female = "[Female Lead Vocal]"       # the narrator, sung by a woman
+male   = "[Male Lead Vocal]"         # the narrator, sung by a man
+
 
 # Chapter kinds that are not moods (see moods.toml): words added to the book's style line for a
 # chapter of that kind. The kinds that are moods (lament, praise, trust …) take their words from

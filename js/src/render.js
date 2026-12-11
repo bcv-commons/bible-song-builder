@@ -141,6 +141,7 @@ export function range(verses) {
     return cvC(a) === cvC(b) ? `${fmtCv(a)}-${b % 1000}` : `${fmtCv(a)}-${fmtCv(b)}`;
 }
 
+const OPEN = Symbol('open');      // the voice before a song's first line
 const voiceOfLine = (ln) => (ln.quote === null ? 'narrator' : ln.speaker ? ln.speaker.voice : 'narrator');
 
 /** The tag written for a section, or null (layout.toml [sections]) */
@@ -163,7 +164,8 @@ export function render(bookName, chapter, editionName, setting, secs, credits, p
     const tags = profile.tags;
     const body = [];
     const castUsed = new Map();
-    let curKey = null, curTag = tags.narrator ?? null, curMood = null;
+    // a chosen lead (withLead): no tag is in force at the start, so the first line is tagged, narrator too
+    let curKey = profile.lead_chosen ? OPEN : null, curTag = profile.lead_chosen ? null : tags.narrator ?? null, curMood = null;
     // part: one part of a chapter cut into songs (render.render), its [Verse n] numbered from 1
     const [sung, dropped] = stripMarks(secs.flatMap((s) => s.stanza.lines.map((ln) => ln.text)), layout.text);
     let sungAt = 0;

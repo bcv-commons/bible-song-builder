@@ -22,7 +22,7 @@ class Args:
     max_chars = None
 
 
-def build(book, chapter):
+def build(book, chapter, lead=None):
     bt = edition.load_book("BSB", book)
     al = align.load("BSB", book, bt.file_hash, bt.chapter_fingerprints)
     plan.ensure(book)
@@ -32,7 +32,7 @@ def build(book, chapter):
     args = Args()
     apply_layout_defaults(args)
     res = build_chapter(book, chapter, "BSB", bt, al, bp, plan.load_chapter(book, chapter), sp,
-                        align.verse_map("BSB"), args)
+                        align.verse_map("BSB"), args, lead=lead)
     return bt, al, res
 
 
@@ -137,6 +137,30 @@ class TestSpeech(unittest.TestCase):
         from bible_song_builder import plan
         rows = [r for r in plan.load_chapter("LUK", 15).rows if (r["chapter"], r["verse"]) == (15, 6)]
         self.assertEqual(rows[-1]["quotation"], "42015004001.42015006014")
+
+
+class TestLead(unittest.TestCase):
+    def test_lead_tags_the_narrator(self):
+        """A lead the caller chooses tags only the narrator's lines, with a gendered tag unlike the
+        speakers' (profiles.toml [lead_tags]); every speaker's tag stays, and the style has no voice.
+        Each song and part opens with a tag, the narrator's too (the Style names no voice). The tag is a
+        few characters longer, which may move a cut at the edge (JHN 4: 2 parts become 3), so the lyrics
+        are compared without section heads and narrator tags."""
+        for book, c in (("RUT", 1), ("JHN", 4)):
+            _, _, plain = build(book, c)
+            self.assertIn("[Lead Vocal]", plain["lyrics"], (book, c))
+            for lead, tag in (("female", "[Female Lead Vocal]"), ("male", "[Male Lead Vocal]")):
+                _, _, res = build(book, c, lead)
+                strip = lambda s, t: [x for x in s.splitlines()  # noqa: E731
+                                      if x and x != t and not re.fullmatch(r"\[(Verse|Bridge|Chorus|Outro|Intro)[^\]]*\]", x)]
+                self.assertEqual(strip(res["lyrics"], tag), strip(plain["lyrics"], "[Lead Vocal]"), (book, c, lead))
+                self.assertNotIn("[Lead Vocal]", res["lyrics"])
+                for song in [res["lyrics"]] + [p["lyrics"] for p in res["parts"]]:
+                    first = next(x for x in song.splitlines() if not re.fullmatch(r"\[(Verse \d+|Mood: [^\]]*)\]", x))
+                    self.assertRegex(first, r"^\[[^\]]*(Vocal|Choir)\]$", (book, c, lead, song[:80]))
+                self.assertEqual((res["style"], res["style_parts"]), (plain["style"], plain["style_parts"]))
+                self.assertEqual(res["data"]["profile"]["lead"], lead)
+                self.assertIn(f", {lead} lead · Suno persona: ", res["notes"])
 
 
 class TestStyleParts(unittest.TestCase):

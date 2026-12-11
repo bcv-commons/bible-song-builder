@@ -210,7 +210,9 @@ def render(book_name: str, chapter: int, edition_name: str, setting: str, secs: 
     Its [Verse n] are numbered from 1, and it opens with that mood tag if its first section has none.
 
     A tag is written where the voice changes: to another speaker, or back to the narrator
-    (the persona's lead). The lyrics open without a tag when the narrator starts.
+    (the persona's lead). The lyrics open without a tag when the narrator starts, unless the caller
+    chose the lead (profiles.with_lead): the Style then names no voice, so each song and part opens
+    with the narrator's tag.
     ``names(speaker) -> str`` gives the readable name listed in the notes file."""
     layout = layout or {}
     sec_cfg = layout.get("sections", {})
@@ -219,7 +221,8 @@ def render(book_name: str, chapter: int, edition_name: str, setting: str, secs: 
     tags = profile.tags
     body: list[str] = []
     cast_used: dict[str, list[str]] = {}
-    cur_key, cur_tag = None, tags.get("narrator")
+    # a chosen lead: no tag is in force at the start, so the first line is tagged, narrator too
+    cur_key, cur_tag = (("open",), None) if profile.lead_chosen else (None, tags.get("narrator"))
     cur_mood = None
     sung, dropped = strip_marks([ln.text for s in secs for ln in s.stanza.lines], layout.get("text"))
     sung_at = iter(sung)

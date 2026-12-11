@@ -301,7 +301,14 @@ the row or book, and what is allowed.
 
 **Profiles.** A profile is chosen per book, never per chapter. In Suno, save one persona per profile
 and lead, then type its name into `profiles.toml` (`persona.female = "My Country F"`). The notes
-file shows which persona to select. `--profile` / `--lead` override a book for one run. A profile's `style` is
+file shows which persona to select. `--profile` / `--lead` override a book for one run. A lead chosen by the
+caller (`--lead`, or `projectChapter(ctx, chapter, plan, { lead })` in the JS library, per chapter) also tags
+the narrator's lines with a gendered tag unlike the speakers' (`profiles.toml` `[lead_tags]`:
+`[Female Lead Vocal]`, `[Male Lead Vocal]`), so no voice words are needed in the Style. Each song and part
+then opens with a tag, the narrator's too (without a chosen lead, a song that opens with the narrator has
+none: the persona sings it). A book's own lead
+(`books/<BOOK>.toml`) keeps `[Lead Vocal]`. The tag is a few characters longer, which may move a cut at the
+edge (JHN 4: 3 parts instead of 2). A profile's `style` is
 its sound alone (genre, tempo, instruments); a chapter's mood adds the feeling words. `feel` gives feeling words to
 chapters without a mood, and is empty by default, so such a chapter stays neutral.
 

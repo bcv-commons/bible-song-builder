@@ -7,8 +7,9 @@ export async function loadConfig(root) {
     return new Config(await readJson(join(root, 'dist', 'config.json')));
 }
 
-/** {file name: text} for the book's files and the given chapters ('all' or numbers) */
-export async function buildBook(root, cfg, editionName, book, wanted = 'all', args = {}) {
+/** {file name: text} for the book's files and the given chapters ('all' or numbers).
+ *  opts: projectChapter's, for every chapter ({ lead }) */
+export async function buildBook(root, cfg, editionName, book, wanted = 'all', args = {}, opts = {}) {
     const pins = cfg.pins;
     const edition = { name: editionName, ...pins.editions[editionName] };
     const files = cacheFiles(root, pins);
@@ -18,7 +19,7 @@ export async function buildBook(root, cfg, editionName, book, wanted = 'all', ar
     const ctx = prepareBook({ cfg, edition, book, bt, al, bookPlan: await bookPlan(root, book), vmap, lexemes: await lexemeKeys(files, book), args });
     const out = { ...bookFiles(ctx) };
     for (const c of wanted === 'all' ? chapters(ctx) : wanted) {
-        const res = projectChapter(ctx, c, chapterPlan(await chapterPlanDocs(root, book, c, vmap)));
+        const res = projectChapter(ctx, c, chapterPlan(await chapterPlanDocs(root, book, c, vmap)), opts);
         Object.assign(out, chapterFiles(ctx, c, res));
     }
     return out;

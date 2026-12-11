@@ -66,11 +66,13 @@ def pull_unaligned(layout: dict, al: align.Alignment) -> str:
 def build_chapter(book: str, chapter: int, ed: str, bt: edition.BookText, al: align.Alignment,
                   bp: dict, cp: plan.ChapterPlan, speakers: dict, vmap: dict, args,
                   profile: profiles.Profile | None = None, mood: moods.Mood | None = None,
-                  words: dict | None = None) -> dict:
+                  words: dict | None = None, lead: str | None = None) -> dict:
     """Half 2 for one edition chapter: the book's plan ``bp`` and the chapter's ``cp`` (plan.py),
-    projected onto the edition's text ``bt`` through the alignment ``al``."""
+    projected onto the edition's text ``bt`` through the alignment ``al``. ``lead``: the lead the
+    caller chose for this chapter (profiles.with_lead: the narrator gets a gendered tag)."""
     profile = profile or profiles.for_book(ed, book, getattr(args, "profile", None), getattr(args, "lead", None),
                                                 getattr(args, "genre", None))
+    profile = profiles.with_lead(profile, lead)
     layout = config.layout(ed)
     to_ed = lambda cv: align.spine_to_edition(vmap, book, cv)  # noqa: E731
     ch_rows, facts = cp.rows, cp.facts
@@ -258,7 +260,8 @@ def main(argv: list[str] | None = None) -> int:
                     "Rhodes piano\"); the chapter's mood words and tempo are still added (a \"<n> BPM\" "
                     "in it is changed by the mood's tempo)")
     ap.add_argument("--profile", help="override the book's profile (config/books.toml) for this run")
-    ap.add_argument("--lead", choices=["female", "male"], help="override the book's lead for this run")
+    ap.add_argument("--lead", choices=["female", "male"], help="the lead for this run: its persona, and the narrator's "
+                    "lines tagged [Female Lead Vocal] / [Male Lead Vocal] (profiles.toml [lead_tags])")
     ap.add_argument("--max-lines", type=int, help="split stanzas longer than this (layout.toml stanzas.max_lines)")
     ap.add_argument("--min-words", type=int, help="join lines shorter than this (layout.toml lines.min_words)")
     ap.add_argument("--max-chars", type=int, help="flag lyrics longer than this (layout.toml length.max_chars)")

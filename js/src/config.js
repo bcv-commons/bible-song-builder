@@ -121,6 +121,7 @@ export function profileFor(cfg, edition, book, profile = null, lead = null, genr
     const own = Object.fromEntries(['profile', 'lead', 'style'].filter((k) => k in bc).map((k) => [k, bc[k]]));
     for (const layer of [own, ed.default, (ed.books || {})[book]]) pick = deepMerge(pick, layer || {});
     const name = profile || pick.profile;
+    const chosen = lead;
     lead = lead || pick.lead || 'male';
     const all = profs.profiles || {};
     if (!(name in all)) {
@@ -136,11 +137,14 @@ export function profileFor(cfg, edition, book, profile = null, lead = null, genr
         throw new ConfigError(`config/profiles.toml: unknown voice tag name(s) ${unknown.join(', ')} (profile ${name}); `
             + `allowed: ${VOICES.join(', ')}, refrain`);
     }
+    const leadTags = deepMerge(profs.lead_tags || {}, p.lead_tags || {});
+    const badLead = Object.keys(leadTags).filter((k) => k !== 'female' && k !== 'male').sort();
+    if (badLead.length) throw new ConfigError(`config/profiles.toml [lead_tags]: ${badLead.join(', ')}; use female, male`);
     const suffix = ed.style_suffix || '';
     const base = genre || pick.style || p.style;
     const feel = genre || pick.style ? '' : (p.feel || '');      // only for a chapter without a mood
     const [language, languageCredit] = cfg.languageStyle(edition.iso, edition.language_name);
-    return {
+    return withLead({
         name, lead, style: language + base + (feel ? `, ${feel}` : '') + suffix,
         language, language_credit: languageCredit,
         persona: (p.persona || {})[lead] || null,
@@ -148,5 +152,15 @@ export function profileFor(cfg, edition, book, profile = null, lead = null, genr
         moods: deepMerge(profs.moods || {}, p.moods || {}),
         instruments: deepMerge(profs.instruments || {}, p.instruments || {}),
         family_tag: p.family_tag ?? profs.family_tag ?? '[Mood: {words}]',
-    };
+        personas: { ...(p.persona || {}) }, lead_tags: leadTags,
+    }, chosen);     // a lead the caller chose also tags the narrator
+}
+
+/** The profile sung with the lead the caller chose: its persona, and the narrator tagged with
+ *  profiles.toml [lead_tags]. No lead: the profile as it is. profiles.with_lead */
+export function withLead(profile, lead) {
+    if (!lead) return profile;
+    if (lead !== 'female' && lead !== 'male') throw new ConfigError(`lead '${lead}'; use "female" or "male"`);
+    const tags = { ...profile.tags, narrator: (profile.lead_tags || {})[lead] || profile.tags.narrator };
+    return { ...profile, lead, persona: (profile.personas || {})[lead] || null, tags, lead_chosen: true };
 }

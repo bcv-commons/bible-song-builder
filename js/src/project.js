@@ -1,7 +1,7 @@
 // Half 2 for a book and its chapters: a song plan laid onto one edition's text through its
 // alignment. Mirrors bible_song_builder/__main__.py (build_chapter, credits, write_book_files) and
 // plan.ChapterPlan. Every input is passed in; nothing is fetched here.
-import { castName, profileFor } from './config.js';
+import { castName, profileFor, withLead } from './config.js';
 import { spineToEdition } from './align.js';
 import { buildLines, countUnits, isTitle, phrase, speakerHits, speakerLabels, stanzas } from './lines.js';
 import { addedNote, applyOverrides, chapterStyle, styleParts, editionMoods, familyWords, sectionMoods, sourceCredits, spanConfig, spanSectionMoods, withReadings } from './moods.js';
@@ -10,7 +10,7 @@ import { chapterMarks, settingVerses } from './textforms.js';
 import * as partsJs from './parts.js';
 import { cvC, cvKey, fmtCv, pyLen, removePrefix, sortedNums } from './util.js';
 
-export const VERSION = '0.5.6';
+export const VERSION = '0.5.7';
 const PLAN_SCHEMA_MAJOR = '1';
 
 /** What half 2 reads for edition chapter c: the plans of the spine chapters spineChapters names
@@ -117,9 +117,12 @@ function pullUnaligned(layout, al) {
     return mode;
 }
 
-/** One edition chapter: {notes, lyrics, style, own_style, data}. plan: chapterPlan(...) */
-export function projectChapter(ctx, chapter, plan) {
-    const { cfg, edition, book, bt, al, bookPlan: bp, profile, toEd, args } = ctx;
+/** One edition chapter: {notes, lyrics, style, own_style, data}. plan: chapterPlan(...)
+ *  opts.lead: 'female' | 'male', the lead the caller chose for this chapter (its persona, and the
+ *  narrator's lines tagged with profiles.toml [lead_tags]); absent: the book's profile as it is. */
+export function projectChapter(ctx, chapter, plan, opts = {}) {
+    const { cfg, edition, book, bt, al, bookPlan: bp, toEd, args } = ctx;
+    const profile = withLead(ctx.profile, opts.lead || null);
     const mood = ctx.moods.get(chapter) || null;
     const layout = cfg.layout(edition);
     const marks = chapterMarks(plan.facts, plan.rows, al, chapter, layout);
