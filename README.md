@@ -5,8 +5,9 @@ Song lyrics for AI music services (Suno today) from **any Bible edition** that
 Where the lines break, who sings them, the mood, and whether a chapter is sung or told come from the Hebrew and Greek
 text, through bcv-commons data, so the same decisions carry over to every edition and language.
 
-**Status: phase 3.** The code comes from [bsb2suno](https://github.com/BSB-publishing/bsb2suno), and for now it builds
-the Berean Standard Bible only, with output identical to bsb2suno's. The work is split in two halves:
+**Status.** The code comes from [bsb2suno](https://github.com/BSB-publishing/bsb2suno). It builds any edition that
+`bcv-commons/part-alignments` aligns; the Berean Standard Bible, with its hand-made alignment, is the reference
+the tests and examples use. The work is split in two halves:
 
 1. **The song plan** (`plan/<BOOK>/`, format in [`plan/SCHEMA.md`](plan/SCHEMA.md)), made once from the Hebrew/Greek
    and keyed to no edition: clause lines, speakers and their voices, stanza signals, text forms, chapter moods.
@@ -81,6 +82,12 @@ With only some chapters, the alignment is found per chapter (part-alignments): p
 text never has) is not asked for.
 [`js/sample/client.mjs`](js/sample/client.mjs) shows the calls; [`js/src/index.js`](js/src/index.js) lists them.
 
+**Choices of the caller.** `prepareBook({..., args})` takes the book-wide ones, as the CLI options do:
+`args.profile`, `args.lead`, `args.genre` (a sound of the caller's own, see [Setting](#the-rules)) and
+`args.style` (a whole style line). `projectChapter(ctx, chapter, plan, { lead })` takes the lead per chapter,
+so changing the voice needs no new `prepareBook` (see [Profiles](#configuration)). Each result gives the style
+line (`style`) and its pieces (`style_parts`), so a client can also put in its own genre itself.
+
 **Releases.** A client installs the library from a tag, `github:bcv-commons/bible-song-builder#vX.Y.Z` (the root
 `package.json`), and serves that tag's release files: `plans.zip` and `config.json`. CI builds them when a tag is
 pushed (`.github/workflows/release.yml`). The tag must equal the version in `package.json` and
@@ -113,7 +120,7 @@ identical: `make test-js` builds `examples/` with it byte for byte. It uses the 
 
 | Piece | Dataset (pinned in `pins.json`) | Used for |
 |---|---|---|
-| Structure | `bcv-commons/hebrew-clause-lines` v0.2 (Tanakh), `bcv-commons/greek-nt-clause-lines` v0.2 (NT) | line breaks, paragraph ends, quotations and speakers |
+| Structure | `bcv-commons/hebrew-clause-lines` v0.3 (Tanakh), `bcv-commons/greek-nt-clause-lines` v0.6 (NT) | line breaks, paragraph ends, quotations and speakers |
 | Setting and forms | `bcv-commons/passage-facts` v0.3.7 | song / poetic lines / prose; refrains, acrostics, couplet halves, psalm headings; psalm types and purposes, deliveries (chapter moods) |
 | Stanza breaks | `bcv-commons/clause-connectives` v0.1, `bcv-commons/clause-columns` v1.2 | where a long stanza is split |
 | Lyric text | the BSB's own release (BSB-publishing/bsb2usfm, `BSB_usj.zip`, pinned by tag and sha256); read with the vendored `tools/verse-text` 2.0.0 | the words |
@@ -197,8 +204,10 @@ becomes a tag that names a kind of voice, such as `[Female Vocal]`, `[Choir]` or
 tag never names a person, because Suno doesn't know who Naomi is. Who each tag stands for is listed in
 the notes file (`Voices: [Female Vocal] Naomi, Ruth; [Female Choir] two daughters-in-law, the women`).
 
-- **Where tags go.** A tag is written where the voice changes. `[Lead Vocal]` marks the return to the
-  narrator.
+- **Where tags go.** A tag is written where the voice changes, always right before the line it belongs to,
+  so none is left at the end of a section or part. `[Lead Vocal]` marks the return to the narrator; a song
+  that opens with the narrator has no tag, as the persona sings it. With a lead the caller chooses, the
+  narrator's tag is `[Female Lead Vocal]` or `[Male Lead Vocal]`, and every song and part opens with a tag.
 - **Nested quotes.** A quote inside a speech (Eve quoting God, GEN 3:3) is sung by the outer speaker.
 - **Where the classes come from.** The cast table, keyed by the clause lines' `speaker_id`, which is the
   same in every edition and language. See [Configuration](#configuration).
@@ -275,8 +284,8 @@ keyed so that it carries over to other books, editions and languages.
 | File | Edit with | Keyed by | Holds |
 |---|---|---|---|
 | [`books/<BOOK>.toml`](config/books/) | any text editor | book, chapter | a book's profile, lead singer and (optional) own style line; a chapter's mood or style (`[chapters.23]`). Books without a file use `_default.toml` |
-| [`profiles.toml`](config/profiles.toml) | any text editor | profile name | style line (the sound) and `feel` (feeling words for a chapter without a mood), Suno persona names (`persona.female` / `persona.male`), the tag for each voice type, the words of the chapter kinds that are not moods |
-| [`mood-list.toml`](config/mood-list.toml) | any text editor | mood (its Hebrew name) | the thirteen moods: Hebrew and Greek noun, what each is, its English words and usual energy for the music service; which mood each chapter kind and each feeling family gets |
+| [`profiles.toml`](config/profiles.toml) | any text editor | profile name | style line (the sound, with its tempo in BPM) and `feel` (feeling words for a chapter without a mood), Suno persona names (`persona.female` / `persona.male`), the tag for each voice type (`[tags]`), the narrator's tag for a lead the caller chooses (`[lead_tags]`), the words of the chapter kinds that are not moods |
+| [`mood-list.toml`](config/mood-list.toml) | any text editor | mood (its Hebrew name) | the thirteen moods: Hebrew and Greek noun, what each is, its English words and usual energy for the music service; how each energy changes the tempo (`[tempo]`); which mood each chapter kind and each feeling family gets |
 | [`cast.csv`](config/cast.csv) | Excel, LibreOffice, Google Sheets | `speaker_id` (source data) | the speakers whose voice or name is set by hand |
 | [`cast-rules.toml`](config/cast-rules.toml) | any text editor | none | the rules that give speakers their voice |
 | [`layout.toml`](config/layout.toml) | any text editor | none | the defaults: text (word counting, line-start punctuation), setting codes, lines, stanzas, section tags, chorus, psalm marks, length limits |
@@ -301,16 +310,17 @@ the row or book, and what is allowed.
 
 **Profiles.** A profile is chosen per book, never per chapter. In Suno, save one persona per profile
 and lead, then type its name into `profiles.toml` (`persona.female = "My Country F"`). The notes
-file shows which persona to select. `--profile` / `--lead` override a book for one run. A lead chosen by the
-caller (`--lead`, or `projectChapter(ctx, chapter, plan, { lead })` in the JS library, per chapter) also tags
-the narrator's lines with a gendered tag unlike the speakers' (`profiles.toml` `[lead_tags]`:
-`[Female Lead Vocal]`, `[Male Lead Vocal]`), so no voice words are needed in the Style. Each song and part
-then opens with a tag, the narrator's too (without a chosen lead, a song that opens with the narrator has
-none: the persona sings it). A book's own lead
-(`books/<BOOK>.toml`) keeps `[Lead Vocal]`. The tag is a few characters longer, which may move a cut at the
-edge (JHN 4: 3 parts instead of 2). A profile's `style` is
-its sound alone (genre, tempo, instruments); a chapter's mood adds the feeling words. `feel` gives feeling words to
-chapters without a mood, and is empty by default, so such a chapter stays neutral.
+file shows which persona to select. `--profile` / `--lead` override a book for one run.
+
+A lead chosen by the caller (`--lead`, or `projectChapter(ctx, chapter, plan, { lead })` in the JS library,
+per chapter) also tags the narrator's lines with a gendered tag unlike the speakers' (`profiles.toml`
+`[lead_tags]`: `[Female Lead Vocal]`, `[Male Lead Vocal]`), so no voice words are needed in the Style, and
+every song and part opens with a tag. A book's own lead (`books/<BOOK>.toml`) keeps `[Lead Vocal]`. The tag
+is a few characters longer, which may move a cut at the edge (JHN 4: 3 parts instead of 2).
+
+A profile's `style` is its sound alone (genre, tempo, instruments); a chapter's mood adds the feeling words
+and may change the tempo (see the end of [Output](#output)). `feel` gives feeling words to chapters without a
+mood, and is empty by default, so such a chapter stays neutral.
 
 **Cast.** The full cast table is generated from the data: one row per speaker (1,448), with its
 `voice`, the rule that set it (`basis`), a `name`, the Hebrew/Greek word naming it (`source`), how many
@@ -355,7 +365,7 @@ For each chapter, in `output/<BOOK>/`:
 | `<BOOK>_<CCC>.style.txt` | only where the chapter has its own style (see below); use it instead | paste into **Style of Music** |
 | `<BOOK>_<CCC>.notes.txt` | the persona to pick, the voices (tag → speakers), the sections and their verses, psalm headings, selah, acrostic letters, length warnings, which style file applies and why, and the credits | not pasted |
 | `<BOOK>.notes.txt` | which chapters of the book have their own style, and why | not pasted |
-| `<BOOK>_<CCC>.json` | the same lyrics with every line's verse, BSB token, quotation, speaker (id, label, voice class, and `pointer` where the chapter does not name them) and clause segment; the profile, style and mood, the text fingerprint, the alignment file and the pins | |
+| `<BOOK>_<CCC>.json` | the same lyrics with every line's verse, BSB token, quotation, speaker (id, label, voice class, and `pointer` where the chapter does not name them) and clause segment; the profile (with the lead used), style, `style_parts` and mood, the parts, the text fingerprint, the alignment file and the pins | |
 
 **Chapter styles.** A book keeps one style. A chapter gets its own only where the Hebrew/Greek, or a
 scholarly reading of it, says how it sounds. Its style is then the book's style plus a few words for the
