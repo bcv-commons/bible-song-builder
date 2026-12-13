@@ -52,6 +52,13 @@ single_quote_marks = "‘’‚‛'"
 drop_brackets = true
 brackets = "()[]{}"
 
+# Leave glossary marks out of the lyrics: some texts write a mark right after a word that is in their
+# glossary ("Jesus Chrischdus* dient" in ELW, "Ɛisa Lmasiḥ*" in DBT's Kabyle), which Suno would read
+# out or stumble on. Only a mark that follows a word and ends it goes; one standing alone (ELW's
+# cross-reference lists use " * " between items) stays.
+drop_glossary_marks = true
+glossary_marks = "*"
+
 # Marks that join the pieces of one word: a line never starts after one of them, so
 # "daughters-in-law" and French "l’Évangile" are not cut ("daughters- | in-law"). The tokenizer
 # cuts words at these marks, and an alignment may link a source word to a later piece. Only these

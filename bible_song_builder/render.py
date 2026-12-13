@@ -35,17 +35,22 @@ def strip_marks(texts: list[str], text_cfg: dict | None) -> tuple[list[str], lis
     (single_quote_marks: ‘ ’ ‚ ') goes only as a quotation: an opening one at a word's start paired
     with a later closing one after punctuation or before it (‘Go,’ / ‘the Lord’.), so apostrophes
     (l’homme, Naomi’s, brothers’ wives) stay. Lines are read in order, as a quote may span lines.
-    Returns (the lines, what was left out: "quotation marks", "brackets")."""
+    A glossary mark (glossary_marks: *) goes where it follows a word and ends it (Chrischdus* dient).
+    Returns (the lines, what was left out: "quotation marks", "brackets", "glossary marks")."""
     cfg = text_cfg or {}
     double = set(cfg.get("quote_marks", "")) if cfg.get("drop_quote_marks", False) else set()
     single = set(cfg.get("single_quote_marks", "")) if cfg.get("drop_quote_marks", False) else set()
     brackets = set(cfg.get("brackets", "")) if cfg.get("drop_brackets", False) else set()
+    glossary = set(cfg.get("glossary_marks", "")) if cfg.get("drop_glossary_marks", False) else set()
     drop: set[tuple[int, int]] = set()
     opened: list[tuple[int, int]] = []
     for n, t in enumerate(texts):
         for i, c in enumerate(t):
             if c in double or c in brackets:
                 drop.add((n, i))
+            elif c in glossary:                                # Chrischdus* dient: right after a word, ending it
+                if _word(t[i - 1] if i else "") and not _word(t[i + 1] if i + 1 < len(t) else ""):
+                    drop.add((n, i))
             elif c in single:
                 prev, nxt = (t[i - 1] if i else ""), (t[i + 1] if i + 1 < len(t) else "")
                 if _word(prev) and _word(nxt):
@@ -70,7 +75,7 @@ def strip_marks(texts: list[str], text_cfg: dict | None) -> tuple[list[str], lis
         if kept != t:
             for i, c in enumerate(t):
                 if (n, i) in drop and c != " ":
-                    k = "brackets" if c in brackets else "quotation marks"
+                    k = "brackets" if c in brackets else "glossary marks" if c in glossary else "quotation marks"
                     if k not in kinds:
                         kinds.append(k)
             kept = re.sub(" {2,}", " ", kept).strip()
@@ -284,9 +289,13 @@ def render(book_name: str, chapter: int, edition_name: str, setting: str, secs: 
         notes.append(f"[{label.get(s.label, s.label)}] {_range(book_name, s.stanza.verses)}{let}{md}")
     notes.extend(extra_notes or [])
     notes.append("Shortened or paraphrased: nothing; every line is the edition's text, verbatim.")
-    if dropped:
-        notes.append("Left out of the lyrics: " + " and ".join(dropped) + " (Suno speaks quoted text, sings (…) as a "
+    marks = [k for k in dropped if k != "glossary marks"]
+    if marks:
+        notes.append("Left out of the lyrics: " + " and ".join(marks) + " (Suno speaks quoted text, sings (…) as a "
                      "backing vocal and reads […] as a tag); the words are the edition's (layout.toml [text]).")
+    if "glossary marks" in dropped:
+        notes.append("Left out of the lyrics: glossary marks (the * after a word in the edition's glossary, which "
+                     "Suno would read out); the words are the edition's (layout.toml [text]).")
     if len(lyrics) > max_chars:
         notes.append(f"Length: {len(lyrics)} characters, over {max_chars}; shorten before use and list the cuts here.")
     notes.extend(credits)

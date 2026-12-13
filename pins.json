@@ -40,7 +40,7 @@
     "part-alignments": {
       "repo": "bcv-commons/part-alignments",
       "tag": null,
-      "revision": "878dc80cf8414d4f5b7e4fe4fa9a1830bdc23876",
+      "revision": "2f74180ea6d9cad46852d7511d0c1c9ba4fd300e",
       "licence": "CC BY 4.0",
       "credit": "bcv-commons/part-alignments (anaf, on bcv-commons/word-parts v1.1)",
       "_use": "the source word index (_index/<BOOK>.json), every edition's links, verse maps, _fingerprints.txt, manifest.json"

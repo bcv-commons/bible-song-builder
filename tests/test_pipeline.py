@@ -721,6 +721,19 @@ class TestPlan(unittest.TestCase):
         self.assertEqual(kinds, ["quotation marks", "brackets"])
         self.assertEqual(render.strip_marks(["‘Go,’ he said"], dict(cfg, single_quote_marks=""))[0], ["‘Go,’ he said"])
 
+    def test_glossary_marks(self):
+        """A glossary * right after a word is left out (ELW ROM 1:1, 8:3; Kabyle MRK 1:1); one standing
+        alone (ELW's cross-reference lists) stays."""
+        from bible_song_builder import render
+        cfg = config.layout("BSB")["text"]
+        out, kinds = render.strip_marks(["Jesus Chrischdus* dient, zum Aposchdel* beruf",
+                                         "em Mose seim Gesetz*.", "Lexbaṛ n Lxiṛ*, Ɛisa Lmasiḥ*",
+                                         "1: 2Keen 14,25 * 2: Nah 2-3"], cfg)
+        self.assertEqual(out, ["Jesus Chrischdus dient, zum Aposchdel beruf", "em Mose seim Gesetz.",
+                               "Lexbaṛ n Lxiṛ, Ɛisa Lmasiḥ", "1: 2Keen 14,25 * 2: Nah 2-3"])
+        self.assertEqual(kinds, ["glossary marks"])
+        self.assertEqual(render.strip_marks(["Gesetz*"], dict(cfg, drop_glossary_marks=False))[0], ["Gesetz*"])
+
     def test_spine_chapters(self):
         """An edition chapter reads every spine chapter a verse comes from, also two chapters away
         (the Vulgate and Russian Synodal Psalms: spine PSA 115:1 is their PSA 113:9)."""

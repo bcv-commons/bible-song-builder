@@ -246,7 +246,8 @@ which section tags are written (all, only `[Chorus]`/`[Bridge]`, or none).
 **Writing.** Nothing is shortened, paraphrased or added. Two kinds of mark are left out of the lyrics, the
 words kept: quotation marks, as Suno speaks quoted text instead of singing it (the voice tags say who
 sings), and brackets, as Suno sings (…) as a backing vocal and reads […] as a tag (`layout.toml [text]`
-`drop_quote_marks`, `drop_brackets`). Single marks (‘ ’) go only as a pair around a quotation, so
+`drop_quote_marks`, `drop_brackets`). A glossary mark right after a word ("Chrischdus* dient" in ELW, "Lmasiḥ*"
+in DBT's Kabyle) goes too (`drop_glossary_marks`); a `*` standing alone stays. Single marks (‘ ’) go only as a pair around a quotation, so
 apostrophes stay (Naomi’s, l’homme); a language that writes a letter with ’ can keep them all
 (`single_quote_marks = ""` in its `[<iso>.layout.text]`). The `.json` keeps the edition's text. Where a quote
 starts after narration in an edition aligned by content words only, it starts after a colon that introduces

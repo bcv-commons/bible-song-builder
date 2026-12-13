@@ -17,6 +17,7 @@ export function stripMarks(texts, textCfg) {
     const dbl = new Set(on ? cfg.quote_marks || '' : '');
     const single = new Set(on ? cfg.single_quote_marks || '' : '');
     const brackets = new Set(cfg.drop_brackets ? cfg.brackets || '' : '');
+    const glossary = new Set(cfg.drop_glossary_marks ? cfg.glossary_marks || '' : '');
     const cps = texts.map((t) => [...t]);
     const drop = new Set();
     const key = (n, i) => `${n},${i}`;
@@ -25,6 +26,8 @@ export function stripMarks(texts, textCfg) {
         t.forEach((c, i) => {
             if (dbl.has(c) || brackets.has(c)) {
                 drop.add(key(n, i));
+            } else if (glossary.has(c)) {                                                // Chrischdus* dient
+                if (isWordCh(i ? t[i - 1] : '') && !isWordCh(i + 1 < t.length ? t[i + 1] : '')) drop.add(key(n, i));
             } else if (single.has(c)) {
                 const prev = i ? t[i - 1] : '', nxt = i + 1 < t.length ? t[i + 1] : '';
                 if (isWordCh(prev) && isWordCh(nxt)) return;                          // inside a word: l’homme
@@ -51,7 +54,7 @@ export function stripMarks(texts, textCfg) {
         if (kept === texts[n]) return kept;
         t.forEach((c, i) => {
             if (drop.has(key(n, i)) && c !== ' ') {
-                const k = brackets.has(c) ? 'brackets' : 'quotation marks';
+                const k = brackets.has(c) ? 'brackets' : glossary.has(c) ? 'glossary marks' : 'quotation marks';
                 if (!kinds.includes(k)) kinds.push(k);
             }
         });
@@ -222,9 +225,14 @@ export function render(bookName, chapter, editionName, setting, secs, credits, p
     }
     notes.push(...(extraNotes || []));
     notes.push("Shortened or paraphrased: nothing; every line is the edition's text, verbatim.");
-    if (dropped.length) {
-        notes.push('Left out of the lyrics: ' + dropped.join(' and ') + ' (Suno speaks quoted text, sings (…) as a '
+    const marks = dropped.filter((k) => k !== 'glossary marks');
+    if (marks.length) {
+        notes.push('Left out of the lyrics: ' + marks.join(' and ') + ' (Suno speaks quoted text, sings (…) as a '
             + "backing vocal and reads […] as a tag); the words are the edition's (layout.toml [text]).");
+    }
+    if (dropped.includes('glossary marks')) {
+        notes.push("Left out of the lyrics: glossary marks (the * after a word in the edition's glossary, which "
+            + "Suno would read out); the words are the edition's (layout.toml [text]).");
     }
     if (pyLen(lyrics) > maxChars) notes.push(`Length: ${pyLen(lyrics)} characters, over ${maxChars}; shorten before use and list the cuts here.`);
     notes.push(...credits);
